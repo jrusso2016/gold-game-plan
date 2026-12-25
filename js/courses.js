@@ -83,6 +83,103 @@
       hcp: [9,11,3,1,13,5,17,15,7, 10,16,8,2,18,14,6,12,4],
       names: ["","","","","","","","","","","","","","","","","",""],
       sourceNote: "Public scorecard data — verify on course"
+    },
+    {
+      id: "rocky-bayou",
+      name: "Rocky Bayou CC",
+      location: "Niceville, FL — 600 Golf Course Dr",
+      region: "Emerald Coast, FL",
+      tees: {
+        White: [337,344,478,140,326,339,438,144,364, 265,360,141,503,351,158,378,466,371],
+        Black: [368,405,539,192,365,410,480,189,422, 348,422,187,544,423,219,447,511,430],
+        Blue: [351,375,509,158,348,373,462,167,388, 315,398,169,523,386,194,411,483,398],
+        Gold: [330,307,444,132,261,335,432,139,325, 241,316,132,443,318,148,346,429,343],
+        Red: [290,302,417,85,259,300,396,113,302, 208,311,98,399,302,110,341,422,278],
+        Teal: [240,260,340,85,259,230,330,113,230, 170,250,98,325,240,110,265,350,240]
+      },
+      teeInfo: {
+        Black: { rating: 73.0, slope: 133 },
+        Blue: { rating: 70.8, slope: 128 },
+        White: { rating: 67.8, slope: 119 },
+        Gold: { rating: 65.6, slope: 114 },
+        Red: { rating: 63.6, slope: 100 },
+        Teal: { rating: 60.3, slope: 95 }
+      },
+      pars: [4,4,5,3,4,4,5,3,4, 4,4,3,5,4,3,4,5,4],
+      hcp: [11,5,13,9,3,7,17,15,1, 14,10,18,6,2,8,4,16,12],
+      names: ["","","","","","","","","","","","","","","","","",""],
+      sourceNote: "Public scorecard data — verify on course"
+    },
+    {
+      id: "shalimar-pointe",
+      name: "Shalimar Pointe",
+      location: "Shalimar, FL — 302 Country Club Rd",
+      region: "Emerald Coast, FL",
+      tees: {
+        White: [496,348,316,417,411,169,339,154,479, 359,121,354,526,301,321,186,412,478],
+        Black: [529,366,333,457,479,197,367,191,511, 401,148,382,562,326,363,221,455,530],
+        Blue: [521,359,327,442,430,186,356,177,498, 372,138,371,547,316,335,204,438,510],
+        Green: [438,323,295,349,374,133,313,128,468, 330,99,330,459,279,302,170,381,452],
+        Gold: [429,313,282,340,318,128,303,121,350, 323,86,319,445,269,293,162,363,438]
+      },
+      teeInfo: {
+        Black: { rating: 73.5, slope: 135 },
+        Blue: { rating: 71.9, slope: 132 },
+        White: { rating: 70.7, slope: 128 },
+        Green: { rating: 68.3, slope: 120 },
+        Gold: { rating: 66.8, slope: 117 }
+      },
+      pars: [5,4,4,4,4,3,4,3,5, 4,3,4,5,4,4,3,4,5],
+      hcp: [5,11,7,1,3,17,9,15,13, 6,18,10,4,16,14,12,2,8],
+      names: ["","","","","","","","","","","","","","","","","",""],
+      sourceNote: "Public scorecard data — verify on course"
+    },
+    {
+      id: "blackwater-crestview",
+      name: "Blackwater Golf Club",
+      selectorName: "Blackwater",
+      location: "Crestview, FL — 4927 Antioch Rd",
+      region: "Emerald Coast, FL",
+      tees: {
+        White: [320,346,485,138,351,510,330,151,330, 333,475,340,151,323,389,163,430,354],
+        Blue: [341,376,526,156,378,543,382,175,371, 361,519,380,178,356,413,190,462,376],
+        Gold: [306,304,462,122,308,452,306,142,301, 302,400,290,114,278,338,146,405,272],
+        Red: [296,290,449,114,300,442,264,122,288, 270,393,255,107,260,327,105,369,265]
+      },
+      teeInfo: {
+        Blue: { rating: 71.1, slope: 134 },
+        White: { rating: 68.7, slope: 128 },
+        Gold: { rating: 65.3, slope: 114 },
+        Red: { rating: 63.9, slope: 108 }
+      },
+      pars: [4,4,5,3,4,5,4,3,4, 4,5,4,3,4,4,3,5,4],
+      hcp: [10,12,2,18,8,6,4,14,16, 11,3,13,17,7,1,9,15,5],
+      names: ["","","","","","","","","","","","","","","","","",""],
+      courseNote: "Formerly Foxwood Country Club; renovated and reopened as Blackwater Golf Club (official ribbon cutting October 2022).",
+      sourceNote: "Public scorecard data — verify on course"
+    },
+    {
+      id: "gator-lakes",
+      name: "Gator Lakes Golf Course",
+      selectorName: "Gator Lakes",
+      location: "Hurlburt Field, FL — 403 Walkup Way",
+      region: "Emerald Coast, FL",
+      tees: {
+        White: [358,148,478,330,499,374,172,344,374, 500,377,358,326,143,356,506,160,360],
+        Blue: [396,179,510,378,564,407,200,374,399, 543,433,401,367,184,394,533,175,402],
+        Gold: [305,127,420,251,417,308,120,274,294, 399,303,299,288,128,323,429,107,295],
+        Red: [290,114,385,238,392,275,98,258,277, 373,292,270,248,98,286,387,93,278]
+      },
+      teeInfo: {
+        Blue: { rating: 73.3, slope: 136 },
+        White: { rating: 69.8, slope: 129 },
+        Gold: { rating: 64.9, slope: 111 },
+        Red: { rating: 63.0, slope: 107 }
+      },
+      pars: [4,3,5,4,5,4,3,4,4, 5,4,4,4,3,4,5,3,4],
+      hcp: [7,13,1,11,9,3,17,15,5, 10,2,4,16,14,12,8,18,6],
+      names: ["","","","","","","","","","","","","","","","","",""],
+      sourceNote: "Public scorecard data — verify on course"
     }
   ];
 

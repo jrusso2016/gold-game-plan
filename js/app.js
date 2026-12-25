@@ -13,7 +13,11 @@
     "kinderlou-forest": { src: "assets/logos/kinderlou.png", theme: "dark", alt: "Kinderlou Forest logo" },
     "circlestone-adel": { src: "assets/logos/circlestone.png", theme: "light", alt: "Circlestone Country Club logo" },
     "quitman-cc": { src: "assets/logos/quitman.png", theme: "light", alt: "Quitman Country Club logo" },
-    "moody-quiet-pines": { svg: true, theme: "dark", alt: "Quiet Pines placeholder monogram (not an official logo)" }
+    "moody-quiet-pines": { svg: true, theme: "dark", alt: "Quiet Pines placeholder monogram (not an official logo)" },
+    "rocky-bayou": { src: "assets/logos/rocky-bayou.png", theme: "light", alt: "Rocky Bayou Country Club logo" },
+    "shalimar-pointe": { src: "assets/logos/shalimar-pointe.png", theme: "light", alt: "Shalimar Pointe Golf Club logo" },
+    "blackwater-crestview": { src: "assets/logos/blackwater.png", theme: "light", alt: "Blackwater Golf Club logo" },
+    "gator-lakes": { src: "assets/logos/gator-lakes.png", theme: "light", alt: "Gator Lakes Golf Course logo" }
   };
   var INLINE_LOGOS = window.GGP_INLINE_LOGOS || null; // set by offline-single-file.html
 
@@ -123,14 +127,32 @@
 
   /* ---------------- header / selectors ---------------- */
 
+  /* Course picker grouped by area so 10 courses stay easy to scan. */
+  function courseOptionsHtml(list, selectedId) {
+    function opt(c) {
+      return '<option value="' + esc(c.id) + '"' + (c.id === selectedId ? " selected" : "") + ">" + esc(c.selectorName || c.name) + "</option>";
+    }
+    var groups = [
+      { label: "Valdosta / South GA", items: [] },
+      { label: "Emerald Coast, FL", items: [] },
+      { label: "My Courses", items: [] }
+    ];
+    list.forEach(function (c) {
+      if (!c.builtin) groups[2].items.push(c);
+      else if (c.region === "Emerald Coast, FL") groups[1].items.push(c);
+      else groups[0].items.push(c);
+    });
+    return groups.filter(function (g) { return g.items.length; }).map(function (g) {
+      return '<optgroup label="' + esc(g.label) + '">' + g.items.map(opt).join("") + "</optgroup>";
+    }).join("");
+  }
+
   function renderSelectors() {
     var list = allCourses();
     var course = currentCourse();
     prefs.courseId = course.id;
     var cs = $("courseSelect");
-    cs.innerHTML = list.map(function (c) {
-      return '<option value="' + esc(c.id) + '"' + (c.id === course.id ? " selected" : "") + ">" + esc(c.name) + "</option>";
-    }).join("");
+    cs.innerHTML = courseOptionsHtml(list, course.id);
     var tee = currentTee(course);
     prefs.tee = tee;
     $("teeSelect").innerHTML = teeNames(course).map(function (t) {
