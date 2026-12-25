@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Golf Plan">
+<meta name="theme-color" content="#0B2545">
+<title>Golf Game Plan</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button type="button" class="tab" role="tab" data-tab="hole">Hole View</button>
+    <button type="button" class="tab" role="tab" data-tab="all">All 18</button>
+    <button type="button" class="tab" role="tab" data-tab="clubs">My Clubs</button>
+    <button type="button" class="tab" role="tab" data-tab="courses">Courses</button>
+  </nav>
+
+  <div class="setup-banner" id="setupBanner" hidden>
+    <div>
+      <strong>Set up your own club distances</strong>
+      <span>Each player should enter their own numbers so the game plan fits their swing.</span>
+    </div>
+    <div class="setup-banner-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="bannerSetup">Set Up My Clubs</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="bannerDismiss">Later</button>
+    </div>
+  </div>
+
+  <section class="selector card" id="selectorCard">
+    <header class="course-banner" id="courseBanner"></header>
+    <p class="target-line" id="targetLine"></p>
+    <div class="selectors">
+      <label class="field"><span>Course</span><select id="courseSelect"></select></label>
+      <label class="field"><span>Tee Box</span><select id="teeSelect"></select></label>
+    </div>
+  </section>
+
+  <main>
+    <section id="viewHole" class="view">
+      <div class="cond-row" id="condPills" aria-label="Playing condition"></div>
+      <article class="card hole-card" id="holeCard"></article>
+      <p class="course-note" id="courseNote" hidden></p>
+      <div class="hole-nav">
+        <button type="button" class="btn btn-secondary" id="prevHole">‹ Prev</button>
+        <button type="button" class="btn btn-secondary" id="nextHole">Next ›</button>
+      </div>
+      <div class="jump-bar" id="jumpBar" aria-label="Jump to hole"></div>
+    </section>
+
+    <section id="viewAll" class="view" hidden>
+      <div class="cond-row" id="condPillsAll" aria-label="Playing condition"></div>
+      <div class="card">
+        <h2 id="allTitle">All 18</h2>
+        <p class="muted small">Tap any hole to open it in Hole View.</p>
+        <div id="allList" class="all-list"></div>
+        <div class="all-foot" id="allFoot"></div>
+      </div>
+    </section>
+
+    <section id="viewClubs" class="view" hidden>
+      <div id="clubsView"></div>
+    </section>
+
+    <section id="viewCourses" class="view" hidden>
+      <div id="coursesView"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Golf Game Plan · Confirm current yardages at the course<br>
+    Strategy aims to leave your target window for the approach shot<br>
+    Works offline · Saved on this device
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="setupModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">Welcome to your Golf Game Plan</h2>
+    <p>Enter <strong>your own</strong> club distances so every hole plan leaves <strong>your</strong> favorite approach yardage.</p>
+    <ul>
+      <li>Pick your target striking club (default 52° · 100 yds, window 90–120).</li>
+      <li>Pick your 100-yard punch club (default PW).</li>
+      <li>Adjust the full bag anytime in <strong>My Clubs</strong>.</li>
+    </ul>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="modalSetup">Set Up My Clubs</button>
+      <button type="button" class="btn btn-outline" id="modalLater">Use Starter Defaults</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/courses.js"></script>
+<script src="js/strategy.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

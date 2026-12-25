@@ -1,1 +1,116 @@
-# golf-game-plan
+# Golf Game Plan
+
+A personal, offline-friendly golf strategy app for iPhone Safari and desktop. Pick a course and tee, and every hole shows a game plan built from **your own club distances**, aiming to leave your favorite approach yardage (default **90–120 yards**).
+
+Version 1 includes John's five original courses plus Kinderlou Forest:
+
+| Course | Location | Tees |
+| --- | --- | --- |
+| Stone Creek | Valdosta, GA | White, Blue, Gold (18 hole names) |
+| Quitman CC | Quitman, GA | White, Black, Yellow |
+| Moody Quiet Pines | Moody AFB, GA | White, Blue |
+| Francis Lake | Lake Park, GA | White, Blue, Gold |
+| Circlestone (Adel) | Adel, GA | White, Blue |
+| Kinderlou Forest | Valdosta, GA — 4005 Bear Lake Rd | White, Blue, Gold, Green |
+
+Francis Lake keeps the original Par 3 / Par 5 on holes 4 and 5. Some older scorecards list those holes as Par 4 / 4, and any hole can be edited in the app.
+
+## Files
+
+- `index.html`, `styles.css`, `js/*.js`, `assets/` — the GitHub Pages site (no build step).
+- `offline-single-file.html` — the same app in one file, with the logos embedded, for opening directly in Safari with no internet.
+- `tests/verify.mjs` — Node checks (not needed on the website).
+
+## Put it on GitHub Pages
+
+1. Create a repository (for example `gold-game-plan` or `golf-game-plan`) and upload these files to the **root** of the `main` branch: `index.html`, `styles.css`, `js/`, `assets/`, `README.md`. You can also upload `offline-single-file.html`.
+2. On GitHub open the repository, then **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+4. Choose branch **main** and folder **/ (root)**, then click **Save**.
+5. Wait a minute or two and refresh. The live link appears at the top of that page, like `https://jrusso2016.github.io/gold-game-plan/`.
+6. Share that link with your buddies. Each person's club distances are saved only on their own phone.
+
+## Add to the Home Screen on iPhone
+
+1. Open the GitHub Pages link in **Safari**.
+2. Tap the **Share** button (square with an arrow).
+3. Scroll down and tap **Add to Home Screen**.
+4. Tap **Add**. The Golf Plan flag icon appears on the Home Screen and opens full screen.
+
+To use the offline file instead: save `offline-single-file.html` to the Files app, open it in Safari, and use Share → Add to Home Screen. Everything, including logos, is inside that one file.
+
+## My Clubs
+
+On the first visit the app asks each player to enter their own distances. You can always open **My Clubs** later.
+
+- **Target striking distance club**: default 52° Wedge, about 100 yards. It sets the target approach window, default 90–120 yards, and you can edit the min and max.
+- **100-yard punch shot club**: default PW, full carry about 120, punch about 100. The app shows the full-vs-punch gap (120 − 100 = 20 yards). You can override the gap.
+- **Full bag**: starter defaults based on John's numbers. Edit them to match your swing. Each club has an **In Bag** switch, **Full** yards, and an optional **Punch** yards value. If Punch is blank, punch = full − gap. You can add or delete clubs.
+- **Quick Wizard**: enter Driver and 7-iron distances, choose the striking club and the 100-yard punch club, and the rest of the bag is estimated.
+- **Export / Import Bag JSON**, **Reset to Defaults**, and an optional player name.
+
+Everything is stored in the browser's `localStorage` on that device.
+
+## How the game plan works
+
+- **Par 4**: checks each in-bag tee club and picks the one that leaves the approach inside your window, closest to your striking club. A safe alternate is shown when another club also fits. On long par 4s it recommends the longest tee club and the exact second shot, with a punch option when Into Wind or Low Punch is selected.
+- **Par 5**: builds a three-shot plan (tee club → layup club → approach in your window). If two long clubs can reach the green, it adds an optional "Aggressive 2-shot line".
+- **Par 3**: picks the closest full-shot club and shows a punch option. Into Wind treats the hole as about 10% longer, Downwind about 8% shorter, and Low Punch leads with the punch shot.
+
+## Courses and upload
+
+Open **Courses** to edit any hole's par, yardage, or name, restore a built-in course to its default, add a course manually, upload a scorecard, or export a full backup.
+
+### CSV import format
+
+One row per hole. The first row is the header:
+
+```csv
+hole,par,name,White,Blue,Gold
+1,4,,330,350,290
+2,5,,510,519,466
+3,4,Optional hole name,350,390,303
+```
+
+- `hole` is 1–18, `par` is 3, 4, or 5, and `name` can be blank.
+- Each tee column holds that tee's yardage. You can add, remove, or rename tee columns (for example `Black` or `Yellow`).
+- A scorecard laid out sideways (rows for Hole, Par, and each tee, columns for holes 1–18) also imports.
+- Use **Download Sample CSV** in the app for a ready-made example.
+
+### JSON import format
+
+A single course:
+
+```json
+{
+  "name": "My Course",
+  "location": "Valdosta, GA",
+  "pars": [4,5,4,5,3,4,4,3,4,4,5,4,4,5,3,4,3,4],
+  "names": ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""],
+  "tees": {
+    "White": [330,510,350,504,110,352,266,138,371,336,476,358,363,463,151,363,146,394],
+    "Blue": [350,519,390,591,142,365,306,148,403,359,512,378,401,492,180,395,164,384]
+  }
+}
+```
+
+A list of courses, or a **full backup** file made with **Export Full Backup (JSON)**, also imports. A backup restores clubs, course edits, custom courses, and hole notes.
+
+## Course logos
+
+Course logos are shown for identification. They were sourced from the courses' official websites:
+
+- Stone Creek: https://www.gagolf.com
+- Francis Lake: https://francislakegolfclub.com
+- Kinderlou Forest: https://kinderlou-golf.com
+- Circlestone (Adel): https://circlestonegolfclub.com
+- Quitman CC: https://quitmancountryclub.wixsite.com/quitmancountryclub
+
+Moody Quiet Pines has no public standalone logo file, so the app shows a simple placeholder pine-and-flag "QP" monogram. It is not an official Moody AFB or Quiet Pines logo.
+
+The app interface uses only shades of blue and neutral colors so it stays easy to read for colorblind golfers. The logos themselves keep their original artwork.
+
+## Notes
+
+- Yardages come from scorecards and can change. Confirm current yardages at the course.
+- Kinderlou Forest data is from a public scorecard. Verify it on the course.
