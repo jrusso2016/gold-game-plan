@@ -34,7 +34,7 @@
   function setScore(pi, h, v) {
     var r = getRound(true);
     var p = r.players[pi]; if (!p) return;
-    p.scores[h] = SC.cleanScore(v);
+    SC.applyDropdownScore(p, h, v);
     r.tee = tee();
     touch(r);
   }
@@ -67,6 +67,24 @@
       ' aria-label="' + esc(pname) + " putts on hole " + (h + 1) + '">' + SC.puttsOptions(value) + "</select>";
   }
 
+  function tagsHtml(p, h, cls) {
+    var d = p ? SC.getDetail(p, h) : null;
+    var tags = SC.detailTags(d);
+    if (!tags.length) return "";
+    return '<span class="hd-tags' + (cls ? " " + cls : "") + '" aria-label="Hole details: ' + esc(tags.join(", ")) + '">' +
+      tags.map(function (t) { return '<span class="hd-tag">' + esc(t) + "</span>"; }).join("") + "</span>";
+  }
+  var LOG_ICON = '<svg class="log-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2.5" fill="#FFFFFF" stroke="#1254A1" stroke-width="2"/><path d="M8 9.5l1.6 1.6L12.5 8" fill="none" stroke="#0B2545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 9.5H17M8 15.5h9" stroke="#1254A1" stroke-width="2" stroke-linecap="round"/></svg>';
+  function logBtn(pi, h, p, where, label) {
+    var d = p ? SC.getDetail(p, h) : null;
+    var has = p && p.scores[h] != null;
+    var pname = p ? p.name : "Me";
+    var text = label === "full" ? (has ? "Edit Score" : "+ Log Score") : (label === "short" ? (d ? "Edit" : "Log") : "•••");
+    return '<button type="button" class="log-btn log-' + where + '" data-sc="log" data-p="' + pi + '" data-h="' + h + '" data-where="' + where + '"' +
+      ' aria-haspopup="dialog" aria-label="' + (has ? "Edit score" : "Log score") + " details for " + esc(pname) + " on hole " + (h + 1) + '">' +
+      (label === "dots" ? "" : LOG_ICON) + '<span>' + text + "</span></button>";
+  }
+
   /* ---------------- Hole View card ---------------- */
   function renderHoleCard() {
     var host = $("holeScoreCard"); if (!host) return;
@@ -83,6 +101,8 @@
         scoreSelect(pi, h, par, s, "hole", false, p.name) +
         '<span class="hs-badge">' + (s != null ? SC.badgeHtml(s, par, { vs: true }) : '<span class="sc-badge mk-none">—</span>') + "</span>" +
         (trackPutts ? '<label class="hs-putts"><span>Putts</span>' + puttsSelect(pi, h, p.putts[h], "hole", p.name) + "</label>" : "") +
+        logBtn(pi, h, r ? p : null, "hole", "full") +
+        tagsHtml(r ? p : null, h, "hd-tags-hole") +
       "</div>";
     }).join("");
     var summary;
@@ -120,6 +140,8 @@
     return '<span class="all-score">' +
       '<span class="all-badge">' + (s != null ? SC.badgeHtml(s, par) : "") + "</span>" +
       scoreSelect(0, h, par, s, "all", true, p0 ? p0.name : "Me") +
+      logBtn(0, h, p0, "all", "short") +
+      tagsHtml(p0, h, "hd-tags-all") +
       others + "</span>";
   }
 
@@ -179,6 +201,8 @@
           '<span class="sn-badge">' + (s != null ? SC.badgeHtml(s, par) : "") + "</span>" +
           scoreSelect(pi, i, par, s, "card", true, p.name) +
           (r.trackPutts ? '<label class="sn-putts"><span>Putts</span>' + puttsSelect(pi, i, p.putts[i], "card", p.name) + "</label>" : "") +
+          logBtn(pi, i, p, "card", "short") +
+          tagsHtml(p, i, "hd-tags-card") +
         "</div>";
       }).join("");
       return '<div class="sn-hole-row"><div class="sn-hole-info"><span class="sn-hnum">' + (i + 1) + '</span><span class="sn-hmeta">Par ' + par + (yards[i] ? " · " + yards[i] + " yds" : "") + "</span>" +
@@ -202,7 +226,7 @@
         var s = from === 0 ? t.out : t.inn;
         var row = '<tr class="sc-tr-player"><th>' + esc(p.name) + "</th>" + holes.map(function (i) {
           var sc = p.scores[i];
-          return '<td><div class="sc-cell">' + '<span class="sn-badge">' + (sc != null ? SC.badgeHtml(sc, c.pars[i]) : "") + "</span>" + scoreSelect(pi, i, c.pars[i], sc, "card", true, p.name) + "</div></td>";
+          return '<td><div class="sc-cell">' + '<span class="sn-badge">' + (sc != null ? SC.badgeHtml(sc, c.pars[i]) : "") + "</span>" + scoreSelect(pi, i, c.pars[i], sc, "cardwide", true, p.name) + logBtn(pi, i, p, "cardwide", "dots") + tagsHtml(p, i, "hd-tags-wide") + "</div></td>";
         }).join("") + '<td class="sc-td-tot">' + (s.played ? s.strokes : "—") + '<small>' + SC.fmtVs(s.vsPar, s.played) + "</small></td></tr>";
         if (r.trackPutts) {
           row += '<tr class="sc-tr-putts"><th>' + esc(p.name) + " putts</th>" + holes.map(function (i) {
@@ -255,7 +279,11 @@
           }).join("") + "</div>";
         }).join("") + "</div>";
     }
-    return '<div class="hist-detail">' + nine(0, 9, "Out") + nine(9, 18, "In") + "</div>";
+    var stats = h.players.map(function (p) {
+      var st = SC.computeRoundStats({ players: [p] }, { pars: h.pars }, 0);
+      return st.trackedHoles ? '<div class="hist-stats"><strong>' + esc(p.name) + "</strong> · " + esc(SC.statsLine(st)) + "</div>" : "";
+    }).join("");
+    return '<div class="hist-detail">' + nine(0, 9, "Out") + nine(9, 18, "In") + stats + "</div>";
   }
 
   function historyHtml() {
@@ -283,6 +311,30 @@
     return '<div class="card" id="scHistory"><h3>Past Rounds</h3>' + body + "</div>";
   }
 
+  function statsHtml(r, c) {
+    var any = r.players.some(function (p, pi) { return SC.computeRoundStats(r, c, pi).trackedHoles > 0; });
+    var body;
+    if (!any) {
+      body = '<p class="rs-empty muted small">Tap <strong>Log</strong> on any hole to track fairways, greens, sand, water &amp; OB.</p>';
+    } else {
+      body = r.players.map(function (p, pi) {
+        var st = SC.computeRoundStats(r, c, pi);
+        function cell(k, v) { return '<span class="rs-cell"><span class="rs-k">' + k + '</span><span class="rs-v">' + v + "</span></span>"; }
+        return '<div class="rs-player"><div class="rs-name">' + esc(p.name) + (st.trackedHoles ? ' <span class="muted small">· ' + st.trackedHoles + (st.trackedHoles === 1 ? " hole" : " holes") + " logged</span>" : ' <span class="muted small">· nothing logged yet</span>') + "</div>" +
+          '<div class="rs-grid">' +
+            cell("Fairways", st.firHit + "/" + st.firChances) +
+            cell("Par 3 Greens", st.gir3Hit + "/" + st.gir3Chances) +
+            cell("Misses", "L " + st.left + " · R " + st.right) +
+            cell("Sand", st.sand) +
+            cell("Water", st.water) +
+            cell("OB", st.ob) +
+            cell("Penalties", "+" + st.penaltyStrokes) +
+          "</div></div>";
+      }).join("");
+    }
+    return '<div class="card sc-stats" id="roundStats"><h3>Round Stats</h3>' + body + "</div>";
+  }
+
   function renderScorecard() {
     var host = $("scorecardView"); if (!host) return;
     var c = course();
@@ -301,6 +353,7 @@
       nineHtml(r, c, 0, 9, "Front 9", "OUT") +
       nineHtml(r, c, 9, 18, "Back 9", "IN") +
       summaryHtml(r, c) +
+      statsHtml(r, c) +
       '<div class="card"><h3>Legend</h3>' + SC.legendHtml() + "</div>" +
       '<div class="card sc-actions"><h3>Round actions</h3><div class="btn-row">' +
         '<button type="button" class="btn btn-primary" data-sc="save-history">Save Round to History</button>' +
@@ -362,6 +415,8 @@
     if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
     var a = b.dataset.sc;
     if (a === "goto-scorecard") { app.setTab("score"); return; }
+    if (a === "log") { openModal(Number(b.dataset.p), Number(b.dataset.h), b); return; }
+    if (a && a.indexOf("m-") === 0) { onModalClick(a, b); return; }
     var r = getRound(true);
     if (a === "add-player") {
       if (r.players.length < SC.MAX_PLAYERS) { r.players.push(SC.newPlayer("Player " + (r.players.length + 1))); touch(r); renderScorecard(); }
@@ -430,6 +485,242 @@
       if (p) { p.name = t.value.trim().slice(0, 24) || p.name; touch(r3); }
     }
   }
+
+  /* ---------------- Add Score modal (v5) ---------------- */
+  var modal = null; // { pi, h, base, putts, teeShot, sand, water, ob, obPenalty, opener }
+
+  function holeYards(c, h) {
+    var y = c.tees[tee()] || [];
+    return y[h] || null;
+  }
+
+  function ensureModalEl() {
+    var el = $("scoreModal");
+    if (el) return el;
+    el = document.createElement("div");
+    el.className = "modal-backdrop sm-backdrop";
+    el.id = "scoreModal";
+    el.hidden = true;
+    el.innerHTML = '<div class="modal sm-modal" role="dialog" aria-modal="true" aria-labelledby="smTitle"></div>';
+    document.body.appendChild(el);
+    el.addEventListener("mousedown", function (e) { if (e.target === el) closeModal(false); });
+    el.addEventListener("change", onModalChange);
+    return el;
+  }
+
+  function openModal(pi, h, opener) {
+    var r = getRound(true);
+    if (!r.players[pi]) pi = 0;
+    var p = r.players[pi];
+    SC.ensureDetails(p);
+    var d = SC.getDetail(p, h);
+    var fin = p.scores[h];
+    modal = {
+      pi: pi, h: h,
+      base: d ? d.baseScore : fin,
+      putts: p.putts[h],
+      teeShot: d ? d.teeShot : null,
+      sand: d ? d.sand : 0,
+      water: d ? d.water : 0,
+      ob: d ? d.ob : 0,
+      obPenalty: d ? d.obPenalty : SC.loadObPref(),
+      opener: opener || null,
+      hadScore: fin != null
+    };
+    var el = ensureModalEl();
+    el.hidden = false;
+    document.body.classList.add("sm-open");
+    renderModal();
+    var f = el.querySelector("#smBase");
+    if (f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
+  }
+
+  function closeModal(saved) {
+    var el = $("scoreModal");
+    if (!el || el.hidden) return;
+    el.hidden = true;
+    document.body.classList.remove("sm-open");
+    var op = modal && modal.opener;
+    var pi = modal ? modal.pi : 0, h = modal ? modal.h : 0, where = op && op.dataset ? op.dataset.where : "";
+    modal = null;
+    if (saved) refreshAll();
+    var target = null;
+    if (where) target = document.querySelector('.log-btn[data-where="' + where + '"][data-p="' + pi + '"][data-h="' + h + '"]');
+    if (target && target.offsetParent === null) target = null;
+    if (!target && op && document.contains(op)) target = op;
+    if (target) { try { target.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  function tickBox(checked) {
+    return '<span class="tick-box" aria-hidden="true">' + (checked ? "✓" : "") + "</span>";
+  }
+
+  function stepperHtml(kind, n, label) {
+    return '<span class="hz-step" role="group" aria-label="' + label + ' count">' +
+      '<button type="button" class="step-btn" data-sc="m-step" data-k="' + kind + '" data-d="-1" aria-label="Fewer ' + label + '"' + (n <= 0 ? " disabled" : "") + ">−</button>" +
+      '<span class="step-n" aria-live="polite">' + n + "</span>" +
+      '<button type="button" class="step-btn" data-sc="m-step" data-k="' + kind + '" data-d="1" aria-label="More ' + label + '"' + (n >= SC.MAX_HAZARD ? " disabled" : "") + ">+</button>" +
+    "</span>";
+  }
+
+  function hazardRow(kind, n, title, sub) {
+    var on = n > 0;
+    return '<div class="hz-row' + (on ? " hz-on" : "") + '">' +
+      '<button type="button" class="tick hz-tick" role="checkbox" aria-checked="' + on + '" data-sc="m-hz" data-k="' + kind + '">' +
+        tickBox(on) + '<span class="tick-text"><span class="tick-label">' + title + '</span><span class="tick-sub">' + sub + "</span></span></button>" +
+      (on ? stepperHtml(kind, n, title) : "") +
+    "</div>";
+  }
+
+  function renderModal() {
+    var el = $("scoreModal"); if (!el || !modal) return;
+    var c = course();
+    var r = getRound(true);
+    var p = r.players[modal.pi];
+    var h = modal.h;
+    var par = Number(c.pars[h]) || 4;
+    var yds = holeYards(c, h);
+    var isPar3 = par === 3;
+    var teeOpts = isPar3 ? [["green", "Green"], ["left", "Left"], ["right", "Right"]] : [["fairway", "Fairway"], ["left", "Left"], ["right", "Right"]];
+    var baseOpts = '<option value=""' + (modal.base == null ? " selected" : "") + ">—</option>";
+    for (var n = 1; n <= SC.MAX_SCORE; n++) {
+      var dd = n - par;
+      baseOpts += '<option value="' + n + '"' + (modal.base === n ? " selected" : "") + ">" + n + (dd === 0 ? " (Par)" : dd > 0 ? " (+" + dd + ")" : " (−" + Math.abs(dd) + ")") + "</option>";
+    }
+    var pen = SC.calcPenaltyStrokes(modal);
+    var fin = modal.base == null ? null : modal.base + pen;
+    var tooBig = fin != null && fin > SC.MAX_SCORE;
+    var parts = [];
+    if (modal.water > 0) parts.push("Water (+" + modal.water + ")");
+    if (modal.ob > 0) parts.push("OB (+" + modal.ob * modal.obPenalty + ")");
+    var summaryText;
+    if (modal.base == null) summaryText = "Pick your strokes to see the final score";
+    else if (!parts.length) summaryText = "Base " + modal.base + " · No penalties = " + fin;
+    else summaryText = "Base " + modal.base + " + " + parts.join(" + ") + " = " + fin;
+    var kind = fin != null && !tooBig ? SC.classify(fin, par) : "none";
+    var summary =
+      '<div class="sm-summary" id="smSummary" aria-live="polite">' +
+        '<div class="sm-sum-text"><span class="sm-sum-k">Final score</span><span class="sm-sum-line">' + esc(summaryText) + "</span>" +
+        (tooBig ? '<span class="sm-warn">That is over ' + SC.MAX_SCORE + ". Lower the strokes or penalties.</span>" : "") +
+        (fin != null && !tooBig ? '<span class="sm-sum-label">' + esc(SC.KIND_LABEL[kind] || "") + (fin - par === 0 ? "" : " (" + (fin - par > 0 ? "+" : "−") + Math.abs(fin - par) + ")") + "</span>" : "") +
+        "</div>" +
+        '<span class="sm-sum-badge">' + (fin != null && !tooBig ? SC.badgeHtml(fin, par) : '<span class="sc-badge mk-none">—</span>') + "</span>" +
+      "</div>";
+
+    var obTitle = modal.obPenalty === 1 ? "OB (+1: penalty only)" : "OB (+2: drop / re-tee)";
+    var box = el.querySelector(".sm-modal");
+    var scroll = box.querySelector(".sm-body");
+    var keepScroll = scroll ? scroll.scrollTop : 0;
+    box.innerHTML =
+      '<div class="sm-head">' +
+        '<h2 id="smTitle">Hole ' + (h + 1) + " · Par " + par + (yds ? " · " + yds + " yds" : "") + " · " + esc(p.name) + "</h2>" +
+        '<button type="button" class="icon-btn sm-x" data-sc="m-cancel" aria-label="Close without saving">✕</button>' +
+      "</div>" +
+      '<div class="sm-body">' +
+        '<div class="sm-picks">' +
+          '<label class="field sm-field"><span>Strokes (before penalties)</span><select id="smBase" class="sc-select" data-m="base">' + baseOpts + "</select></label>" +
+          '<label class="field sm-field sm-putts"><span>Putts (optional)</span><select id="smPutts" class="sc-select" data-m="putts">' + SC.puttsOptions(modal.putts) + "</select></label>" +
+        "</div>" +
+        '<fieldset class="sm-group"><legend>Tee Shot' + (isPar3 ? " (Par 3)" : "") + "</legend>" +
+          '<div class="tick-row">' + teeOpts.map(function (o) {
+            var on = modal.teeShot === o[0];
+            return '<button type="button" class="tick tee-tick' + (on ? " tick-on" : "") + '" role="checkbox" aria-checked="' + on + '" data-sc="m-tee" data-v="' + o[0] + '">' + tickBox(on) + '<span class="tick-label">' + o[1] + "</span></button>";
+          }).join("") + "</div>" +
+        "</fieldset>" +
+        '<fieldset class="sm-group"><legend>Hazards &amp; Penalties</legend>' +
+          hazardRow("sand", modal.sand, "Sand (Bunker)", "+0 · stat only") +
+          hazardRow("water", modal.water, "Water (Penalty Area)", "+1 stroke each") +
+          hazardRow("ob", modal.ob, obTitle, "+" + modal.obPenalty + (modal.obPenalty === 1 ? " stroke" : " strokes") + " each") +
+          '<div class="ob-rule" role="group" aria-label="OB penalty rule">' +
+            '<span class="ob-rule-k">OB rule</span>' +
+            '<button type="button" class="ob-opt' + (modal.obPenalty === 2 ? " ob-on" : "") + '" data-sc="m-obrule" data-v="2" aria-pressed="' + (modal.obPenalty === 2) + '">+2 drop / re-tee</button>' +
+            '<button type="button" class="ob-opt' + (modal.obPenalty === 1 ? " ob-on" : "") + '" data-sc="m-obrule" data-v="1" aria-pressed="' + (modal.obPenalty === 1) + '">+1 penalty only</button>' +
+          "</div>" +
+        "</fieldset>" +
+      "</div>" +
+      '<div class="sm-foot">' + summary +
+        '<div class="sm-actions">' +
+          '<button type="button" class="btn btn-outline" data-sc="m-clear"' + (modal.hadScore || p.putts[h] != null ? "" : " disabled") + ">Clear Hole</button>" +
+          '<button type="button" class="btn btn-secondary" data-sc="m-cancel">Cancel</button>' +
+          '<button type="button" class="btn btn-primary" data-sc="m-save"' + (modal.base == null || tooBig ? " disabled" : "") + ">Save Score</button>" +
+        "</div>" +
+      "</div>";
+    var nb = box.querySelector(".sm-body");
+    if (nb) nb.scrollTop = keepScroll;
+  }
+
+  function refocusModal(sel) {
+    var el = $("scoreModal"); if (!el) return;
+    var t = el.querySelector(sel);
+    if (t && t.disabled) t = null;
+    if (!t) t = el.querySelector(".sm-x");
+    if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+  }
+
+  function onModalClick(a, b) {
+    if (!modal) return;
+    if (a === "m-cancel") { closeModal(false); return; }
+    if (a === "m-tee") {
+      var v = b.dataset.v;
+      modal.teeShot = modal.teeShot === v ? null : v;
+      renderModal(); refocusModal('[data-sc="m-tee"][data-v="' + v + '"]'); return;
+    }
+    if (a === "m-hz") {
+      var k = b.dataset.k;
+      modal[k] = modal[k] > 0 ? 0 : 1;
+      renderModal(); refocusModal('[data-sc="m-hz"][data-k="' + k + '"]'); return;
+    }
+    if (a === "m-step") {
+      var k2 = b.dataset.k, d = Number(b.dataset.d);
+      modal[k2] = Math.max(0, Math.min(SC.MAX_HAZARD, modal[k2] + d));
+      renderModal();
+      refocusModal('[data-sc="m-step"][data-k="' + k2 + '"][data-d="' + d + '"]');
+      return;
+    }
+    if (a === "m-obrule") {
+      modal.obPenalty = Number(b.dataset.v) === 1 ? 1 : 2;
+      SC.saveObPref(modal.obPenalty);
+      renderModal(); refocusModal('[data-sc="m-obrule"][data-v="' + modal.obPenalty + '"]'); return;
+    }
+    if (a === "m-clear") {
+      var r = getRound(true);
+      SC.clearHole(r.players[modal.pi], modal.h);
+      touch(r);
+      closeModal(true);
+      return;
+    }
+    if (a === "m-save") {
+      if (modal.base == null) return;
+      var r2 = getRound(true);
+      var res = SC.applyModalScore(r2.players[modal.pi], modal.h, Object.assign({}, modal, { baseScore: modal.base }));
+      if (res == null) return;
+      r2.tee = tee();
+      touch(r2);
+      closeModal(true);
+      return;
+    }
+  }
+
+  function onModalChange(e) {
+    if (!modal) return;
+    var t = e.target;
+    if (!t.dataset) return;
+    if (t.dataset.m === "base") { modal.base = SC.cleanScore(t.value); renderModal(); refocusModal("#smBase"); }
+    else if (t.dataset.m === "putts") { modal.putts = SC.cleanPutts(t.value); }
+  }
+
+  document.addEventListener("keydown", function (e) {
+    var el = $("scoreModal");
+    if (!el || el.hidden || !modal) return;
+    if (e.key === "Escape") { e.preventDefault(); closeModal(false); return; }
+    if (e.key === "Tab") {
+      var f = Array.prototype.filter.call(el.querySelectorAll("button:not([disabled]), select:not([disabled]), input:not([disabled])"), function (x) { return x.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !el.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !el.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    }
+  });
 
   function reload() {
     rounds = SC.loadRounds();

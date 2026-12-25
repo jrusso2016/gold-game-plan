@@ -180,6 +180,29 @@
       hcp: [7,13,1,11,9,3,17,15,5, 10,2,4,16,14,12,8,18,6],
       names: ["","","","","","","","","","","","","","","","","",""],
       sourceNote: "Public scorecard data — verify on course"
+    },
+    {
+      id: "jefferson-cc",
+      name: "Jefferson Country Club",
+      selectorName: "Jefferson CC",
+      location: "Monticello, FL — 748 Boston Hwy",
+      region: "Monticello / Big Bend, FL",
+      tagline: 'Home of David "Big Daddy" Jackson!',
+      tees: {
+        Blue: [364,358,159,330,490,382,524,144,357, 409,345,147,306,509,380,512,178,369],
+        Gold: [292,262,140,321,393,255,398,135,304, 292,345,137,289,484,365,475,158,304],
+        Red: [289,252,127,284,387,355,392,126,301, 289,252,145,284,387,252,392,158,301]
+      },
+      teeInfo: {
+        Blue: { rating: 70.1, slope: 136 },
+        Gold: { rating: 65.6, slope: 122 },
+        Red: { rating: 63.9, slope: 118 }
+      },
+      pars: [4,4,3,4,5,4,5,3,4, 4,4,3,4,5,4,5,3,4],
+      hcp: [12,14,8,16,10,2,6,18,4, 7,15,11,17,3,9,13,5,1],
+      names: ["","","","","","","","","","","","","","","","","",""],
+      courseNote: "9-hole split-tee layout played as 18: holes 10–18 replay the same nine holes from the split tees, so their yardages differ from holes 1–9.",
+      sourceNote: "Public scorecard data — verify on course"
     }
   ];
 

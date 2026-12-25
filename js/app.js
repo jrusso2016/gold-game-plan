@@ -17,7 +17,8 @@
     "rocky-bayou": { src: "assets/logos/rocky-bayou.png", theme: "light", alt: "Rocky Bayou Country Club logo" },
     "shalimar-pointe": { src: "assets/logos/shalimar-pointe.png", theme: "light", alt: "Shalimar Pointe Golf Club logo" },
     "blackwater-crestview": { src: "assets/logos/blackwater.png", theme: "light", alt: "Blackwater Golf Club logo" },
-    "gator-lakes": { src: "assets/logos/gator-lakes.png", theme: "light", alt: "Gator Lakes Golf Course logo" }
+    "gator-lakes": { src: "assets/logos/gator-lakes.png", theme: "light", alt: "Gator Lakes Golf Course logo" },
+    "jefferson-cc": { src: "assets/logos/jefferson-cc.png", theme: "light", alt: "Jefferson Country Club logo" }
   };
   var INLINE_LOGOS = window.GGP_INLINE_LOGOS || null; // set by offline-single-file.html
 
@@ -127,19 +128,21 @@
 
   /* ---------------- header / selectors ---------------- */
 
-  /* Course picker grouped by area so 10 courses stay easy to scan. */
+  /* Course picker grouped by area so 11 courses stay easy to scan. */
   function courseOptionsHtml(list, selectedId) {
     function opt(c) {
       return '<option value="' + esc(c.id) + '"' + (c.id === selectedId ? " selected" : "") + ">" + esc(c.selectorName || c.name) + "</option>";
     }
     var groups = [
       { label: "Valdosta / South GA", items: [] },
+      { label: "Monticello / Big Bend, FL", items: [] },
       { label: "Emerald Coast, FL", items: [] },
       { label: "My Courses", items: [] }
     ];
     list.forEach(function (c) {
-      if (!c.builtin) groups[2].items.push(c);
-      else if (c.region === "Emerald Coast, FL") groups[1].items.push(c);
+      if (!c.builtin) groups[3].items.push(c);
+      else if (c.region === "Monticello / Big Bend, FL") groups[1].items.push(c);
+      else if (c.region === "Emerald Coast, FL") groups[2].items.push(c);
       else groups[0].items.push(c);
     });
     return groups.filter(function (g) { return g.items.length; }).map(function (g) {
@@ -168,6 +171,7 @@
       '<div class="banner-text">' +
         '<h1>' + esc(course.name) + "</h1>" +
         '<p class="banner-loc">' + esc(course.location || "") + "</p>" +
+        (course.tagline ? '<p class="banner-tagline">' + esc(course.tagline) + "</p>" : "") +
         '<p class="banner-tee"><strong>' + esc(tee) + " Tees</strong> · " + tt.total.toLocaleString() + " yds · Par " + pt.total +
           (info ? " · Rating " + info.rating + " / Slope " + info.slope : "") + "</p>" +
         '<p class="banner-splits">Out ' + tt.out.toLocaleString() + " · In " + tt.inn.toLocaleString() + " · Par " + pt.out + "/" + pt.inn + "</p>" +
@@ -518,6 +522,7 @@
         '<div class="course-card-text">' +
           '<strong class="course-card-name">' + esc(c.name) + "</strong>" +
           '<span class="muted small">' + esc(c.location || "") + "</span>" +
+          (c.tagline ? '<span class="course-tagline">' + esc(c.tagline) + "</span>" : "") +
           "<span class=\"muted small\">Par " + pt.total + " · " + esc(tees) + "</span>" +
           (c.edited ? '<span class="edited-tag">Edited</span>' : "") + (c.custom ? '<span class="edited-tag">Custom</span>' : "") +
         "</div>" +
@@ -730,7 +735,8 @@
       var btn = document.querySelector('.tab[data-tab="' + k + '"]');
       if (btn) { btn.classList.toggle("tab-on", k === tab); btn.setAttribute("aria-selected", k === tab ? "true" : "false"); }
     });
-    $("selectorCard").hidden = tab === "clubs";
+    // Keep the course banner (and any course tagline) visible on every tab, including My Clubs.
+    $("selectorCard").hidden = false;
     renderSelectors();
     if (tab === "hole") renderHole();
     if (tab === "all") renderAll();

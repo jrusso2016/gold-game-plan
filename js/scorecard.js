@@ -56,17 +56,168 @@
   }
   function cleanDate(d) { return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : todayISO(); }
 
+
+  /* ---------------- hole details (v5 Add Score modal) ---------------- */
+  // details[hole] = null | { baseScore, teeShot: null|"fairway"|"green"|"left"|"right", sand, water, ob, obPenalty: 1|2 }
+  // scores[hole] always holds the FINAL score (base + penalties), so every existing total/icon/dropdown keeps working.
+  var MAX_HAZARD = 9;
+  var TEE_SHOTS = ["fairway", "green", "left", "right"];
+  var OB_PREF_KEY = PREFIX + "obPenalty";
+
+  function cleanCount(v) {
+    var n = Math.round(Number(v));
+    return isFinite(n) && n > 0 ? Math.min(MAX_HAZARD, n) : 0;
+  }
+  function cleanObPenalty(v) { return Number(v) === 1 ? 1 : 2; }
+  function cleanTeeShot(v) { return TEE_SHOTS.indexOf(v) >= 0 ? v : null; }
+
+  function calcPenaltyStrokes(detail) {
+    if (!detail || typeof detail !== "object") return 0;
+    return cleanCount(detail.water) * 1 + cleanCount(detail.ob) * cleanObPenalty(detail.obPenalty);
+  }
+  function calcFinalScore(baseScore, detail) {
+    var b = cleanScore(baseScore);
+    if (b == null) return null;
+    return b + calcPenaltyStrokes(detail);
+  }
+  function detailTracked(d) {
+    return !!(d && (d.teeShot || d.sand > 0 || d.water > 0 || d.ob > 0));
+  }
+
+  // Clean one hole detail against the stored final score so baseScore + penalties === final always holds.
+  function sanitizeDetail(d, finalScore) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+    var fin = cleanScore(finalScore);
+    if (fin == null) return null;
+    var out = {
+      baseScore: null,
+      teeShot: cleanTeeShot(d.teeShot),
+      sand: cleanCount(d.sand),
+      water: cleanCount(d.water),
+      ob: cleanCount(d.ob),
+      obPenalty: cleanObPenalty(d.obPenalty)
+    };
+    var pen = calcPenaltyStrokes(out);
+    if (fin - pen >= 1) out.baseScore = fin - pen;
+    else { out.water = 0; out.ob = 0; out.baseScore = fin; }
+    return detailTracked(out) ? out : null;
+  }
+  function sanitizeDetails(a, scores) {
+    var out = nulls();
+    if (Array.isArray(a)) for (var i = 0; i < 18; i++) out[i] = sanitizeDetail(a[i], scores[i]);
+    return out;
+  }
+  function ensureDetails(p) {
+    if (!p.details || !Array.isArray(p.details)) p.details = sanitizeDetails(null, p.scores);
+    return p.details;
+  }
+
+  // Quick dropdown changed the final score on a hole. Keep tee shot / sand; keep penalties if they still fit.
+  function applyDropdownScore(player, h, newScore) {
+    if (!player) return;
+    var v = cleanScore(newScore);
+    player.scores[h] = v;
+    var det = ensureDetails(player);
+    var d = det[h];
+    if (!d) return;
+    if (v == null) { det[h] = null; return; }
+    var pen = calcPenaltyStrokes(d);
+    if (v - pen >= 1) d.baseScore = v - pen;
+    else { d.water = 0; d.ob = 0; d.baseScore = v; }
+    if (!detailTracked(d)) det[h] = null;
+  }
+
+  // Save from the modal. Returns the final score, or null if base score missing / final above MAX_SCORE.
+  function applyModalScore(player, h, draft) {
+    if (!player || !draft) return null;
+    var base = cleanScore(draft.baseScore);
+    if (base == null) return null;
+    var d = {
+      baseScore: base,
+      teeShot: cleanTeeShot(draft.teeShot),
+      sand: cleanCount(draft.sand),
+      water: cleanCount(draft.water),
+      ob: cleanCount(draft.ob),
+      obPenalty: cleanObPenalty(draft.obPenalty)
+    };
+    var fin = base + calcPenaltyStrokes(d);
+    if (fin > MAX_SCORE) return null;
+    player.scores[h] = fin;
+    ensureDetails(player)[h] = detailTracked(d) ? d : null;
+    if (draft.putts !== undefined) player.putts[h] = cleanPutts(draft.putts);
+    return fin;
+  }
+
+  function clearHole(player, h) {
+    if (!player) return;
+    player.scores[h] = null;
+    player.putts[h] = null;
+    ensureDetails(player)[h] = null;
+  }
+
+  function getDetail(player, h) {
+    if (!player || !Array.isArray(player.details)) return null;
+    return player.details[h] || null;
+  }
+
+  // Compact tags: FW, G, L, R, S (or S×2), W+1, OB+2
+  function detailTags(d) {
+    if (!d) return [];
+    var t = [];
+    if (d.teeShot === "fairway") t.push("FW");
+    else if (d.teeShot === "green") t.push("G");
+    else if (d.teeShot === "left") t.push("L");
+    else if (d.teeShot === "right") t.push("R");
+    if (d.sand > 0) t.push(d.sand > 1 ? "S×" + d.sand : "S");
+    if (d.water > 0) t.push("W+" + d.water);
+    if (d.ob > 0) t.push("OB+" + d.ob * cleanObPenalty(d.obPenalty));
+    return t;
+  }
+
+  function computeRoundStats(round, course, playerIdx) {
+    var st = { firHit: 0, firChances: 0, gir3Hit: 0, gir3Chances: 0, left: 0, right: 0, sand: 0, water: 0, ob: 0, penaltyStrokes: 0, trackedHoles: 0 };
+    var p = round && round.players ? round.players[playerIdx || 0] : null;
+    if (!p) return st;
+    var pars = (course && Array.isArray(course.pars)) ? course.pars : [];
+    for (var i = 0; i < 18; i++) {
+      var d = getDetail(p, i);
+      if (!detailTracked(d) || p.scores[i] == null) continue;
+      st.trackedHoles++;
+      var par = Number(pars[i]) || 4;
+      if (d.teeShot) {
+        if (par === 3) { st.gir3Chances++; if (d.teeShot === "green") st.gir3Hit++; }
+        else if (par >= 4) { st.firChances++; if (d.teeShot === "fairway") st.firHit++; }
+        if (d.teeShot === "left") st.left++;
+        if (d.teeShot === "right") st.right++;
+      }
+      st.sand += d.sand; st.water += d.water; st.ob += d.ob;
+      st.penaltyStrokes += calcPenaltyStrokes(d);
+    }
+    return st;
+  }
+
+  function statsLine(st) {
+    return "Fairways " + st.firHit + "/" + st.firChances + " · Par 3 Greens " + st.gir3Hit + "/" + st.gir3Chances +
+      " · Misses L " + st.left + " · R " + st.right + " · Sand " + st.sand + " · Water " + st.water + " · OB " + st.ob +
+      " · Penalties +" + st.penaltyStrokes;
+  }
+
+  function loadObPref() { return cleanObPenalty(load(OB_PREF_KEY, 2)); }
+  function saveObPref(v) { return save(OB_PREF_KEY, cleanObPenalty(v)); }
+
   function newPlayer(name) {
-    return { id: uid("p"), name: cleanName(name, "Me"), scores: nulls(), putts: nulls() };
+    return { id: uid("p"), name: cleanName(name, "Me"), scores: nulls(), putts: nulls(), details: nulls() };
   }
 
   function sanitizePlayer(p, i) {
     p = p && typeof p === "object" ? p : {};
+    var scores = arr18(p.scores, cleanScore);
     return {
       id: p.id ? String(p.id) : uid("p"),
       name: cleanName(p.name, i === 0 ? "Me" : "Player " + (i + 1)),
-      scores: arr18(p.scores, cleanScore),
-      putts: arr18(p.putts, cleanPutts)
+      scores: scores,
+      putts: arr18(p.putts, cleanPutts),
+      details: sanitizeDetails(p.details, scores)
     };
   }
 
@@ -361,7 +512,7 @@
       yards: y,
       totalYards: y.reduce(function (a, b) { return a + b; }, 0),
       trackPutts: round.trackPutts,
-      players: round.players.map(function (p) { return { id: p.id, name: p.name, scores: p.scores.slice(), putts: p.putts.slice() }; })
+      players: round.players.map(function (p) { return { id: p.id, name: p.name, scores: p.scores.slice(), putts: p.putts.slice(), details: ensureDetails(p).map(function (d) { return d ? Object.assign({}, d) : null; }) }; })
     });
   }
 
@@ -393,6 +544,8 @@
         (entry.trackPutts && t.total.puttsHoles ? " · Putts " + t.total.putts : ""));
       lines.push("  Front: " + p.scores.slice(0, 9).map(function (s) { return s == null ? "-" : s; }).join(" "));
       lines.push("  Back:  " + p.scores.slice(9).map(function (s) { return s == null ? "-" : s; }).join(" "));
+      var st = computeRoundStats({ players: [p] }, { pars: entry.pars }, 0);
+      if (st.trackedHoles) lines.push("  Stats: " + statsLine(st));
     });
     lines.push("");
     lines.push("Par:   " + entry.pars.slice(0, 9).join(" ") + " | " + entry.pars.slice(9).join(" "));
@@ -429,7 +582,22 @@
     puttsOptions: puttsOptions,
     snapshot: snapshot,
     shareText: shareText,
-    fmtDate: fmtDate
+    fmtDate: fmtDate,
+    MAX_HAZARD: MAX_HAZARD,
+    calcPenaltyStrokes: calcPenaltyStrokes,
+    calcFinalScore: calcFinalScore,
+    computeRoundStats: computeRoundStats,
+    statsLine: statsLine,
+    sanitizeDetail: sanitizeDetail,
+    detailTracked: detailTracked,
+    detailTags: detailTags,
+    getDetail: getDetail,
+    ensureDetails: ensureDetails,
+    applyDropdownScore: applyDropdownScore,
+    applyModalScore: applyModalScore,
+    clearHole: clearHole,
+    loadObPref: loadObPref,
+    saveObPref: saveObPref
   };
   root.GolfScorecard = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
