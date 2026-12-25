@@ -219,6 +219,7 @@
     }).join("");
     if (course.courseNote) { $("courseNote").hidden = false; $("courseNote").textContent = course.courseNote; }
     else $("courseNote").hidden = true;
+    if (window.GolfScoreUI) window.GolfScoreUI.renderHoleCard();
   }
 
   /* ---------------- All 18 ---------------- */
@@ -252,6 +253,7 @@
     $("allTitle").textContent = course.name + " · " + tee + " Tees";
     $("allFoot").innerHTML = foot("Out", 0, 9) + foot("In", 9, 18) + foot("Total", 0, 18);
     renderConditionPills($("condPillsAll"));
+    if (window.GolfScoreUI) window.GolfScoreUI.decorateAll();
   }
 
   /* ---------------- My Clubs ---------------- */
@@ -658,14 +660,18 @@
       if (Array.isArray(b.courses.custom)) { custom = b.courses.custom.map(function (c, i) { return C.normalizeCourse(c, i); }).map(function (c, i) { c.id = b.courses.custom[i].id || c.id; return c; }); DB.saveCustom(custom); }
     } else if (Array.isArray(b.customCourses)) { custom = b.customCourses; DB.saveCustom(custom); }
     if (b.notes && typeof b.notes === "object") { notes = b.notes; DB.saveNotes(notes); }
+    // v1 backups have no scorecard keys: leave saved rounds and history untouched.
+    if (window.GolfScoreUI && b.scorecard && typeof b.scorecard === "object") window.GolfScoreUI.importData(b.scorecard);
     if (b.prefs && typeof b.prefs === "object") { prefs = Object.assign(DB.defaultPrefs(), b.prefs); DB.savePrefs(prefs); }
   }
 
   function exportBackup() {
     var data = {
       app: "golf-game-plan", backup: true, version: 1, exportedAt: new Date().toISOString(),
-      bag: bag, courses: { overrides: overrides, custom: custom }, notes: notes, prefs: prefs
+      bag: bag, courses: { overrides: overrides, custom: custom }, notes: notes, prefs: prefs,
+      scorecard: window.GolfScoreUI ? window.GolfScoreUI.exportData() : { rounds: {}, history: [] }
     };
+    data.version = 2;
     download("golf-game-plan-backup.json", JSON.stringify(data, null, 2), "application/json");
   }
 
@@ -691,7 +697,7 @@
 
   /* ---------------- tabs ---------------- */
 
-  var TABS = { hole: "viewHole", all: "viewAll", clubs: "viewClubs", courses: "viewCourses" };
+  var TABS = { hole: "viewHole", all: "viewAll", score: "viewScore", clubs: "viewClubs", courses: "viewCourses" };
 
   function setTab(tab) {
     if (!TABS[tab]) tab = "hole";
@@ -706,6 +712,7 @@
     renderSelectors();
     if (tab === "hole") renderHole();
     if (tab === "all") renderAll();
+    if (tab === "score" && window.GolfScoreUI) window.GolfScoreUI.renderScorecard();
     if (tab === "clubs") renderClubs();
     if (tab === "courses") renderCourses();
     window.scrollTo(0, 0);
@@ -736,6 +743,17 @@
   /* ---------------- init ---------------- */
 
   function init() {
+    if (window.GolfScoreUI) window.GolfScoreUI.attach({
+      course: currentCourse,
+      tee: currentTee,
+      prefs: function () { return prefs; },
+      bag: function () { return bag; },
+      esc: esc,
+      logoHtml: logoHtml,
+      setTab: setTab,
+      renderHole: renderHole,
+      renderAll: renderAll
+    });
     $("courseSelect").addEventListener("change", function (e) {
       prefs.courseId = e.target.value;
       var c = currentCourse();
@@ -743,8 +761,9 @@
       prefs.hole = 0;
       DB.savePrefs(prefs); refreshCurrent();
       if (prefs.tab === "courses") renderCourses();
+      if (prefs.tab === "score" && window.GolfScoreUI) window.GolfScoreUI.renderScorecard();
     });
-    $("teeSelect").addEventListener("change", function (e) { prefs.tee = e.target.value; DB.savePrefs(prefs); refreshCurrent(); });
+    $("teeSelect").addEventListener("change", function (e) { prefs.tee = e.target.value; DB.savePrefs(prefs); if (window.GolfScoreUI) window.GolfScoreUI.onTeeChange(); refreshCurrent(); if (prefs.tab === "score" && window.GolfScoreUI) window.GolfScoreUI.renderScorecard(); });
 
     document.querySelector(".tabs").addEventListener("click", function (e) {
       var b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab);
@@ -755,6 +774,7 @@
       if (p) { prefs.condition = p.dataset.cond; DB.savePrefs(prefs); refreshCurrent(); return; }
       var j = e.target.closest(".jump[data-hole]");
       if (j) { prefs.hole = Number(j.dataset.hole); DB.savePrefs(prefs); renderHole(); return; }
+      if (e.target.closest(".all-score")) return;
       var row = e.target.closest(".all-row[data-hole]");
       if (row) { prefs.hole = Number(row.dataset.hole); DB.savePrefs(prefs); setTab("hole"); }
     });
