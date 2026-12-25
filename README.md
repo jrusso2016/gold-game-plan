@@ -114,3 +114,16 @@ The app interface uses only shades of blue and neutral colors so it stays easy t
 
 - Yardages come from scorecards and can change. Confirm current yardages at the course.
 - Kinderlou Forest data is from a public scorecard. Verify it on the course.
+
+## Scorecard (version 2)
+
+A **Scorecard** tab keeps score for every hole on every course, including uploaded and edited courses.
+
+- Scores and putts are picked from dropdowns, so the iPhone keyboard never pops up. The Hole View has a **Hole Score** card, and each row in **All 18** has its own score dropdown.
+- One player ("Me", or your name from My Clubs) is the default. Use **+ Add Player** for up to 4 players, rename anyone inline, and remove extra players.
+- **Track putts** adds an optional putts dropdown per hole.
+- Each course keeps its own in-progress round, so looking at another course does not erase it. **New / Clear Round** asks for confirmation inline and does not touch Past Rounds or your clubs.
+- **Save Round to History** stores a snapshot (date, course, tee, pars, yardages, and each player's scores). Past rounds expand to hole-by-hole detail and can be deleted.
+- **Copy / Share Scorecard** shares a plain-text summary, or copies it to the clipboard.
+- Score marks use shapes and small blue icons instead of colors: trophy = hole in one (1), snowman = 8, white flag = 10 or more, crown = albatross, eagle, bird = birdie, hockey stick = 7, plain number = par, single square = bogey, double square = double bogey, rain cloud = triple bogey or worse. The stroke number is always kept in the totals.
+- Full backups now include active rounds and Past Rounds. Older version 1 backups still import and leave scorecard data alone.

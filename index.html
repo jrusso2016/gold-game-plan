@@ -17,9 +17,10 @@
 
 <div class="app">
   <nav class="tabs" role="tablist" aria-label="Views">
-    <button type="button" class="tab" role="tab" data-tab="hole">Hole View</button>
+    <button type="button" class="tab" role="tab" data-tab="hole"><span class="tab-full">Hole View</span><span class="tab-short">Hole</span></button>
     <button type="button" class="tab" role="tab" data-tab="all">All 18</button>
-    <button type="button" class="tab" role="tab" data-tab="clubs">My Clubs</button>
+    <button type="button" class="tab" role="tab" data-tab="score"><span class="tab-full">Scorecard</span><span class="tab-short">Scores</span></button>
+    <button type="button" class="tab" role="tab" data-tab="clubs"><span class="tab-full">My Clubs</span><span class="tab-short">Clubs</span></button>
     <button type="button" class="tab" role="tab" data-tab="courses">Courses</button>
   </nav>
 
@@ -47,6 +48,7 @@
     <section id="viewHole" class="view">
       <div class="cond-row" id="condPills" aria-label="Playing condition"></div>
       <article class="card hole-card" id="holeCard"></article>
+      <section class="card hole-score-card" id="holeScoreCard" aria-label="Hole score"></section>
       <p class="course-note" id="courseNote" hidden></p>
       <div class="hole-nav">
         <button type="button" class="btn btn-secondary" id="prevHole">‹ Prev</button>
@@ -63,6 +65,10 @@
         <div id="allList" class="all-list"></div>
         <div class="all-foot" id="allFoot"></div>
       </div>
+    </section>
+
+    <section id="viewScore" class="view" hidden>
+      <div id="scorecardView"></div>
     </section>
 
     <section id="viewClubs" class="view" hidden>
@@ -100,6 +106,8 @@
 <script src="js/courses.js"></script>
 <script src="js/strategy.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/scorecard.js"></script>
+<script src="js/scoreui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
