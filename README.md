@@ -2,7 +2,7 @@
 
 A personal, offline-friendly golf strategy app for iPhone Safari and desktop. Pick a course and tee, and every hole shows a game plan built from **your own club distances**, aiming to leave your favorite approach yardage (default **90–120 yards**).
 
-The app includes John's five original courses plus Kinderlou Forest, and version 3 adds four Emerald Coast, Florida courses:
+The app includes John's five original courses plus Kinderlou Forest, version 3 adds four Emerald Coast, Florida courses, and version 4 adds Jefferson Country Club in Monticello, Florida:
 
 | Course | Location | Tees |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ The app includes John's five original courses plus Kinderlou Forest, and version
 | Shalimar Pointe | Shalimar, FL — 302 Country Club Rd | White, Black, Blue, Green, Gold |
 | Blackwater Golf Club | Crestview, FL — 4927 Antioch Rd | White, Blue, Gold, Red |
 | Gator Lakes Golf Course | Hurlburt Field, FL — 403 Walkup Way | White, Blue, Gold, Red |
+| Jefferson Country Club | Monticello, FL — 748 Boston Hwy | Blue, Gold, Red |
 
 Francis Lake keeps the original Par 3 / Par 5 on holes 4 and 5. Some older scorecards list those holes as Par 4 / 4, and any hole can be edited in the app.
 
@@ -114,6 +115,7 @@ Course logos are shown for identification. They were sourced from the courses' o
 - Shalimar Pointe: https://shalimarpointe.com
 - Blackwater Golf Club: https://golfatblackwater.com
 - Gator Lakes Golf Course: https://myhurlburt.com/gator-lakes-golf-course/
+- Jefferson Country Club: https://jeffersoncountryclubflorida.com/
 
 Moody Quiet Pines has no public standalone logo file, so the app shows a simple placeholder pine-and-flag "QP" monogram. It is not an official Moody AFB or Quiet Pines logo.
 
@@ -124,6 +126,8 @@ The app interface uses only shades of blue and neutral colors so it stays easy t
 - Yardages come from scorecards and can change. Confirm current yardages at the course.
 - Kinderlou Forest data is from a public scorecard. Verify it on the course.
 - The four Emerald Coast courses use public scorecard data. Verify it on the course.
+- Jefferson Country Club is a 9-hole split-tee course played as 18 holes. Its 18-hole Blue, Gold, and Red yardages, pars, handicaps, and men's ratings/slopes come from the published 18-hole scorecard on TheGrint (https://thegrint.com/golf-courses/us/florida/jefferson-country-club/jefferson-country-club), GolfPass (https://www.golfpass.com/travel-advisor/courses/2240-jefferson-country-club/scorecard-and-layout), and Grassy (https://www.grassy.golf/courses/jefferson-country-club-us-fl/scorecard). The men's 18-hole ratings and slopes match the Florida State Golf Association listing (https://www.fsga.org/Club/Detail/85081165-acb8-461a-b74a-c69284a32271): Blue 70.1/136, Gold 65.6/122, Red 63.9/118. Holes 10–18 use the published split-tee yardages, which differ from holes 1–9. The club website lists the single 9-hole loop as White 3,124 yards and Red 2,645 yards. Verify it on the course.
+- Jefferson Country Club's banner and Courses card carry the line: Home of David "Big Daddy" Jackson!
 
 ## Scorecard (version 2)
 
@@ -137,3 +141,26 @@ A **Scorecard** tab keeps score for every hole on every course, including upload
 - **Copy / Share Scorecard** shares a plain-text summary, or copies it to the clipboard.
 - Score marks use shapes and small blue icons instead of colors: trophy = hole in one (1), snowman = 8, white flag = 10 or more, crown = albatross, eagle, bird = birdie, hockey stick = 7, plain number = par, single square = bogey, double square = double bogey, rain cloud = triple bogey or worse. The stroke number is always kept in the totals.
 - Full backups now include active rounds and Past Rounds. Older version 1 backups still import and leave scorecard data alone.
+
+## Add Score modal (version 5)
+
+The quick score dropdowns still work everywhere. Each hole also has a **Log** button that opens the **Add Score** modal for that hole and player:
+
+- **Hole View:** **+ Log Score** (or **Edit Score**) under the hole's score dropdown, one per player.
+- **All 18:** a small **Log** button under each hole's score dropdown (for the first player; other players log from Hole View or the Scorecard).
+- **Scorecard:** a **Log** button beside each player's dropdown on phones, or a **•••** button under the dropdown in the desktop table.
+
+Inside the modal (header shows hole, par, yardage, and player name):
+
+- **Strokes (before penalties)** and optional **Putts** are dropdowns, so nothing needs typing. A hole with no score starts at **—**, and **Save Score** stays off until strokes are picked, so a stray tap never logs a par. A score already picked from a quick dropdown is filled in as the strokes.
+- **Tee Shot** tick boxes: **Fairway / Left / Right** on par 4s and par 5s, **Green / Left / Right** on par 3s. Only one can be ticked; tap it again to untick.
+- **Hazards & Penalties** tick boxes, each with a **− / +** counter once ticked:
+  - **Sand (Bunker):** +0, tracked as a stat only.
+  - **Water (Penalty Area):** +1 stroke each.
+  - **OB (Out of Bounds):** +2 strokes each by default (stroke and distance, drop or re-tee). If you already counted the re-tee swing in your strokes, switch the **OB rule** to **+1 penalty only**. The choice is remembered on this device.
+- The **Final score** box updates live, for example `Base 4 + Water (+1) + OB (+2) = 7`, with the score icon and name. The saved score is always this final score, so totals, icons, and history use it.
+- **Clear Hole** removes that player's score, putts, and details for the hole. **Cancel**, the ✕, Escape, or tapping outside closes without saving.
+
+Logged details show as small tags on the hole (`FW`, `G`, `L`, `R`, `S`, `W+1`, `OB+2`). If you later change a quick dropdown on a hole with details, the final score follows the dropdown: the tee shot and sand stay, and the penalties stay if they still fit under the new score. Otherwise the penalties are cleared so the strokes before penalties plus penalties always equal the score.
+
+The **Round Stats** card on the Scorecard tab shows, per player, Fairways hit, Par 3 Greens hit, Misses left/right, Sand, Water, OB, and penalty strokes. **Copy / Share Scorecard** adds a stats line for each player with logged details, and **Save Round to History** keeps every hole's details. Rounds and backups from earlier versions load as before.
