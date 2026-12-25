@@ -2,7 +2,7 @@
 
 A personal, offline-friendly golf strategy app for iPhone Safari and desktop. Pick a course and tee, and every hole shows a game plan built from **your own club distances**, aiming to leave your favorite approach yardage (default **90–120 yards**).
 
-Version 1 includes John's five original courses plus Kinderlou Forest:
+The app includes John's five original courses plus Kinderlou Forest, and version 3 adds four Emerald Coast, Florida courses:
 
 | Course | Location | Tees |
 | --- | --- | --- |
@@ -12,6 +12,10 @@ Version 1 includes John's five original courses plus Kinderlou Forest:
 | Francis Lake | Lake Park, GA | White, Blue, Gold |
 | Circlestone (Adel) | Adel, GA | White, Blue |
 | Kinderlou Forest | Valdosta, GA — 4005 Bear Lake Rd | White, Blue, Gold, Green |
+| Rocky Bayou CC | Niceville, FL — 600 Golf Course Dr | White, Black, Blue, Gold, Red, Teal |
+| Shalimar Pointe | Shalimar, FL — 302 Country Club Rd | White, Black, Blue, Green, Gold |
+| Blackwater Golf Club | Crestview, FL — 4927 Antioch Rd | White, Blue, Gold, Red |
+| Gator Lakes Golf Course | Hurlburt Field, FL — 403 Walkup Way | White, Blue, Gold, Red |
 
 Francis Lake keeps the original Par 3 / Par 5 on holes 4 and 5. Some older scorecards list those holes as Par 4 / 4, and any hole can be edited in the app.
 
@@ -106,6 +110,11 @@ Course logos are shown for identification. They were sourced from the courses' o
 - Circlestone (Adel): https://circlestonegolfclub.com
 - Quitman CC: https://quitmancountryclub.wixsite.com/quitmancountryclub
 
+- Rocky Bayou CC: https://www.rockybayoucc.com
+- Shalimar Pointe: https://shalimarpointe.com
+- Blackwater Golf Club: https://golfatblackwater.com
+- Gator Lakes Golf Course: https://myhurlburt.com/gator-lakes-golf-course/
+
 Moody Quiet Pines has no public standalone logo file, so the app shows a simple placeholder pine-and-flag "QP" monogram. It is not an official Moody AFB or Quiet Pines logo.
 
 The app interface uses only shades of blue and neutral colors so it stays easy to read for colorblind golfers. The logos themselves keep their original artwork.
@@ -114,6 +123,7 @@ The app interface uses only shades of blue and neutral colors so it stays easy t
 
 - Yardages come from scorecards and can change. Confirm current yardages at the course.
 - Kinderlou Forest data is from a public scorecard. Verify it on the course.
+- The four Emerald Coast courses use public scorecard data. Verify it on the course.
 
 ## Scorecard (version 2)
 
