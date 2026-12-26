@@ -20,14 +20,14 @@
   },
 
   // D1 database for cloud backup and live shared scorecards.
-  // Replace YOUR_D1_DATABASE_ID_HERE with the Database ID shown on the
+  // This is the Database ID shown on the
   // golf-game-plan-db page in the Cloudflare dashboard (D1 SQL database).
   // Leave the quotes. Example shape: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "golf-game-plan-db",
-      "database_id": "YOUR_D1_DATABASE_ID_HERE"
+      "database_id": "bd3b9574-e351-4455-af5d-d5eb280216fd"
     }
   ]
 }
