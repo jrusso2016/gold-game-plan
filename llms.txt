@@ -1,0 +1,85 @@
+# Golf Game Plan (golfmathsucks.com)
+
+> Golf Game Plan, also called Golf Math Sucks, is a free, phone-friendly golf course strategy planner and scorecard at https://golfmathsucks.com/. It builds a hole-by-hole game plan from each golfer's own full and punch club distances, aiming to leave a favorite approach window (default 90–120 yards), and keeps score with score icons, penalty tracking, and round stats.
+
+## What it is and who it's for
+
+- Personal golf course management: pick a course and tee, and every hole shows which clubs to hit from the tee shot through the approach.
+- Layup and club-distance strategy that aims to leave a 90–120 yard approach (the window is editable in My Clubs).
+- A mobile Safari scorecard with score icons, tee-shot tracking, sand, water, and out-of-bounds penalties, putts, and round stats, for up to 4 players.
+- Built for golfers who play local courses around Valdosta / South Georgia, Monticello / Big Bend, Florida, and the Emerald Coast, Florida. No login or account is needed.
+- Clubs, notes, scores, and saved rounds are stored in the browser on the player's own device (localStorage). A full backup can be exported and imported.
+
+## Core features
+
+- Landing page with a short introduction and a course picker grouped by region
+- Hole View and All 18 views with club suggestions from the tee shot to the approach
+- My Clubs: full and punch distances per club, target striking club (default 52° wedge, about 100 yards), 100-yard punch club (default PW), editable target window, and a Quick Wizard
+- Into Wind, Downwind, and Low Punch playing-condition adjustments
+- Scorecard with dropdown scores and optional putts, score icons based on shapes, up to 4 players, saved round history, and a shareable text recap
+- Add Score modal: tee shot result (fairway hit on par 4s and 5s, or par 3 tee shot on target, plus left or right), sand (stat only), water (+1), OB (+2 by default, or +1)
+- Round Stats: fairways hit, par 3 greens, misses left/right, sand, water, OB, and penalty strokes
+- Courses tab: edit holes, restore defaults, add a course, upload a scorecard (CSV or JSON), and export a full backup
+- Offline single-file copy (offline-single-file.html) that works without internet
+
+## Preloaded courses
+
+Yardages are 18-hole totals for each tee, taken from the app's course data. Confirm current yardages at the course.
+
+### Valdosta / South GA
+
+- [Stone Creek](https://golfmathsucks.com/#course=stone-creek) — Valdosta, GA. Par 72. Tee yardages: White 5,549, Blue 6,111, Gold 6,652 (5,549–6,652 yards across tees).
+- [Quitman CC](https://golfmathsucks.com/#course=quitman-cc) — Quitman, GA. Par 72. Tee yardages: White 5,751, Black 6,087, Yellow 5,156 (5,156–6,087 yards across tees).
+- [Moody Quiet Pines](https://golfmathsucks.com/#course=moody-quiet-pines) — Moody AFB, GA. Par 72. Tee yardages: White 6,382, Blue 6,600 (6,382–6,600 yards across tees).
+- [Francis Lake](https://golfmathsucks.com/#course=francis-lake) — Lake Park, GA. Par 72. Tee yardages: White 5,789, Blue 6,110, Gold 6,478 (5,789–6,478 yards across tees).
+- [Circlestone (Adel)](https://golfmathsucks.com/#course=circlestone-adel) — Adel, GA. Par 72. Tee yardages: White 5,630, Blue 6,120 (5,630–6,120 yards across tees).
+- [Kinderlou Forest](https://golfmathsucks.com/#course=kinderlou-forest) — Valdosta, GA — 4005 Bear Lake Rd. Par 72. Tee yardages: White 5,981, Blue 6,479, Gold 5,336, Green 7,291 (5,336–7,291 yards across tees).
+
+### Monticello / Big Bend, FL
+
+- [Jefferson Country Club](https://golfmathsucks.com/#course=jefferson-cc) — Monticello, FL — 748 Boston Hwy. Par 72. Tee yardages: Blue 6,263, Gold 5,349, Red 4,973 (4,973–6,263 yards across tees). Home of David "Big Daddy" Jackson!
+
+### Emerald Coast, FL
+
+- [Rocky Bayou CC](https://golfmathsucks.com/#course=rocky-bayou) — Niceville, FL — 600 Golf Course Dr. Par 72. Tee yardages: White 5,903, Black 6,901, Blue 6,408, Gold 5,421, Red 4,933, Teal 4,135 (4,135–6,901 yards across tees).
+- [Shalimar Pointe](https://golfmathsucks.com/#course=shalimar-pointe) — Shalimar, FL — 302 Country Club Rd. Par 72. Tee yardages: White 6,187, Black 6,818, Blue 6,527, Green 5,623, Gold 5,282 (5,282–6,818 yards across tees).
+- [Blackwater Golf Club](https://golfmathsucks.com/#course=blackwater-crestview) — Crestview, FL — 4927 Antioch Rd. Par 72. Tee yardages: White 5,919, Blue 6,483, Gold 5,248, Red 4,916 (4,916–6,483 yards across tees).
+- [Gator Lakes Golf Course](https://golfmathsucks.com/#course=gator-lakes) — Hurlburt Field, FL — 403 Walkup Way. Par 72. Tee yardages: White 6,163, Blue 6,839, Gold 5,087, Red 4,652 (4,652–6,839 yards across tees).
+
+## Key questions
+
+### How does the 90–120 yard approach strategy work?
+
+Golf Game Plan builds a club-by-club plan for every hole from your own full and punch distances. On par 4s it picks the tee club that leaves your approach inside your target window (default 90–120 yards, closest to your striking club). On par 5s it plans a tee shot and a layup that set up the same window, and on par 3s it picks the closest full-shot club and shows a punch option. Into Wind, Downwind, and Low Punch adjust the plan.
+
+### Can I enter my own club distances and punch shots?
+
+Yes. In My Clubs you enter your own full and punch yardages for every club, choose your target striking club (default 52° wedge, about 100 yards) and your 100-yard punch club (default PW), and edit your target window. A Quick Wizard can estimate the rest of your bag from your driver and 7-iron distances, and each player keeps their own numbers on their own phone.
+
+### Which golf courses are preloaded?
+
+Eleven local courses: Stone Creek and Kinderlou Forest (Valdosta, GA), Quitman CC (Quitman, GA), Moody Quiet Pines (Moody AFB, GA), Francis Lake (Lake Park, GA), and Circlestone (Adel, GA) in Valdosta / South GA; Jefferson Country Club (Monticello, FL), Home of David "Big Daddy" Jackson!; and Rocky Bayou CC (Niceville, FL), Shalimar Pointe (Shalimar, FL), Blackwater Golf Club (Crestview, FL), and Gator Lakes Golf Course (Hurlburt Field, FL) on the Emerald Coast. You can also edit holes or add and upload your own courses.
+
+### How do the scorecard, score icons, and penalties work?
+
+Pick scores and optional putts from dropdowns, or tap Log to open the Add Score modal, for up to 4 players. Score icons use shapes instead of colors, such as a bird for a birdie and a square for a bogey. In the modal you can tick the tee shot result (fairway hit on par 4s and 5s, or par 3 tee shot on target, plus left or right) and hazards: sand is tracked as a stat, water adds 1 stroke, and OB adds 2 by default (or 1 if you already counted the re-tee). Round Stats totals fairways, misses, sand, water, OB, and penalty strokes, and you can save rounds to history or share them.
+
+### Is Golf Game Plan free, and where is my data saved?
+
+Yes, Golf Game Plan (golfmathsucks.com, also called Golf Math Sucks) is free and needs no login or account. Your clubs, notes, scores, and saved rounds are stored in your browser on your own device, and you can export a full backup file anytime. It works in iPhone Safari and on desktop, and the offline single-file copy works without internet.
+
+## Links
+
+- [Golf Game Plan home](https://golfmathsucks.com/)
+- [Stone Creek game plan](https://golfmathsucks.com/#course=stone-creek)
+- [Quitman CC game plan](https://golfmathsucks.com/#course=quitman-cc)
+- [Moody Quiet Pines game plan](https://golfmathsucks.com/#course=moody-quiet-pines)
+- [Francis Lake game plan](https://golfmathsucks.com/#course=francis-lake)
+- [Circlestone (Adel) game plan](https://golfmathsucks.com/#course=circlestone-adel)
+- [Kinderlou Forest game plan](https://golfmathsucks.com/#course=kinderlou-forest)
+- [Rocky Bayou CC game plan](https://golfmathsucks.com/#course=rocky-bayou)
+- [Shalimar Pointe game plan](https://golfmathsucks.com/#course=shalimar-pointe)
+- [Blackwater Golf Club game plan](https://golfmathsucks.com/#course=blackwater-crestview)
+- [Gator Lakes Golf Course game plan](https://golfmathsucks.com/#course=gator-lakes)
+- [Jefferson Country Club game plan](https://golfmathsucks.com/#course=jefferson-cc)
+- [Sitemap](https://golfmathsucks.com/sitemap.xml)

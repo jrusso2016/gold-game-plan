@@ -1,0 +1,33 @@
+{
+  // Golf Game Plan — Cloudflare Workers + Static Assets + Workers AI + D1
+  // Project name must stay "golf-game-plan" so it matches the Worker name in the dashboard.
+  "name": "golf-game-plan",
+  "compatibility_date": "2026-12-25",
+  "main": "src/worker.js",
+
+  // Serve the site from the repository root (index.html, styles.css, js/, assets/).
+  // Default routing: if a request matches a static file, Cloudflare serves that file
+  // and does NOT run src/worker.js. Paths with no matching file (including /api/*)
+  // are handed to the Worker.
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+
+  // Workers AI. No account ID or API key goes in this file.
+  "ai": {
+    "binding": "AI"
+  },
+
+  // D1 database for cloud backup and live shared scorecards.
+  // Replace YOUR_D1_DATABASE_ID_HERE with the Database ID shown on the
+  // golf-game-plan-db page in the Cloudflare dashboard (D1 SQL database).
+  // Leave the quotes. Example shape: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "golf-game-plan-db",
+      "database_id": "YOUR_D1_DATABASE_ID_HERE"
+    }
+  ]
+}

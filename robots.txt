@@ -1,0 +1,9 @@
+# Golf Game Plan — https://golfmathsucks.com/
+# Allow traditional search indexing and AI search/answer retrieval; opt out of model training.
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Disallow: /api/
+
+Sitemap: https://golfmathsucks.com/sitemap.xml

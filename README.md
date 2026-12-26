@@ -164,3 +164,15 @@ Inside the modal (header shows hole, par, yardage, and player name):
 Logged details show as small tags on the hole (`FW`, `G`, `L`, `R`, `S`, `W+1`, `OB+2`). If you later change a quick dropdown on a hole with details, the final score follows the dropdown: the tee shot and sand stay, and the penalties stay if they still fit under the new score. Otherwise the penalties are cleared so the strokes before penalties plus penalties always equal the score.
 
 The **Round Stats** card on the Scorecard tab shows, per player, Fairways hit, Par 3 Greens hit, Misses left/right, Sand, Water, OB, and penalty strokes. **Copy / Share Scorecard** adds a stats line for each player with logged details, and **Save Round to History** keeps every hole's details. Rounds and backups from earlier versions load as before.
+
+## Landing page (version 6)
+
+Opening the app now shows a **landing page** first instead of jumping straight into a course:
+
+- **Intro:** the Golf Game Plan icon and title, a short explanation (a phone-friendly course strategy planner and scorecard built around your own club distances and the 90–120 yard approach window), and four **What you can do** cards: Plan every hole, Log scores fast, Track stats & history, and Saved on your phone.
+- **Pick a course to start:** all courses appear as cards grouped by **Valdosta / South GA**, **Monticello / Big Bend, FL**, and **Emerald Coast, FL**, with filter pills (**All**, **Valdosta / South GA**, **Monticello, FL**, **Emerald Coast, FL**). A **My Courses** group and pill appear only if you added custom courses. Each card shows the course logo, name, location, par, default-tee yardage, and number of tees. Jefferson Country Club's card shows **Home of David "Big Daddy" Jackson!** Tap a card to open that course's hole-by-hole plan.
+- **Continue / Resume:** if this device already has a saved course, a **Continue [Course]** button appears in the hero. If a round is in progress (at least one score saved), it becomes **Resume [Course]** and shows the hole you were on. Tapping it jumps straight back in.
+- **Set Up My Clubs / Edit My Clubs:** opens the My Clubs tab directly.
+- **Home:** a **Home** button at the top of the planner returns to the landing page from any tab. The five tabs and the Course dropdown work as before.
+
+The address uses the part after the # so Safari's Back and Forward buttons move between the landing page and a course. A direct link ending in #course= followed by a course id (for example #course=jefferson-cc) opens that course directly. Picking a course from the landing page opens the plan right away without the welcome pop-up; first-time players still see the gentle **Set up your own club distances** banner, and the landing page has **Set Up My Clubs**. When you come back to a course from the landing page, the tee you last used on that course is restored.

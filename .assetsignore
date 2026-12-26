@@ -1,0 +1,23 @@
+# Files in the repo root that must NOT be published as public website files.
+# Same syntax as .gitignore. offline-single-file.html is intentionally kept public
+# so buddies can still download the offline copy.
+
+src/
+schema.sql
+wrangler.jsonc
+.assetsignore
+README.md
+CLOUDFLARE-SETUP-GUIDE.md
+tests/
+*.zip
+.git/
+.github/
+.gitignore
+
+# Old copies left in the repo root. The live app uses the ones in js/.
+/app.js
+/courses.js
+/scorecard.js
+/scoreui.js
+/storage.js
+/strategy.js

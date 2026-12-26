@@ -522,8 +522,7 @@
         '<div class="course-card-text">' +
           '<strong class="course-card-name">' + esc(c.name) + "</strong>" +
           '<span class="muted small">' + esc(c.location || "") + "</span>" +
-          (c.tagline ? '<span class="course-tagline">' + esc(c.tagline) + "</span>" : "") +
-          "<span class=\"muted small\">Par " + pt.total + " · " + esc(tees) + "</span>" +
+            "<span class=\"muted small\">Par " + pt.total + " · " + esc(tees) + "</span>" +
           (c.edited ? '<span class="edited-tag">Edited</span>' : "") + (c.custom ? '<span class="edited-tag">Custom</span>' : "") +
         "</div>" +
         '<div class="course-card-actions">' +
@@ -586,7 +585,7 @@
     var view = $("coursesView");
     view.onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.play) { prefs.courseId = b.dataset.play; prefs.hole = 0; var c = currentCourse(); prefs.tee = currentTee(c); DB.savePrefs(prefs); setTab("hole"); }
+      if (b.dataset.play) { prefs.courseId = b.dataset.play; prefs.hole = 0; var c = currentCourse(); prefs.tee = currentTee(c); rememberTee(c); DB.savePrefs(prefs); setTab("hole"); }
       else if (b.dataset.edit) { editingCourseId = b.dataset.edit; renderCourses(); var ed = $("courseEditor"); if (ed) ed.scrollIntoView({ behavior: "smooth", block: "start" }); }
       else if (b.dataset.restore) {
         delete overrides[b.dataset.restore]; DB.saveOverrides(overrides); renderCourses(); renderSelectors();
@@ -768,6 +767,276 @@
     if (!prefs.modalSeen && !bag.setupDone) $("setupModal").hidden = false;
   }
 
+  /* ---------------- Landing page (v6) ---------------- */
+  // Routes use URL hashes only: "" or "#home" = landing, "#course=<id>" = planner on that course,
+  // "#clubs" = planner on My Clubs. Deep links (#course=...) skip the landing page.
+  var landFilter = "all";
+  var landingShown = false;
+  var suppressModal = false; // set when the user enters from the landing page
+
+  function storedJson(key) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+
+  function parseRoute() {
+    var h = String(location.hash || "").replace(/^#/, "");
+    if (!h || h === "home") return { view: "home" };
+    if (h === "clubs") return { view: "clubs" };
+    var m = /^course=([^&]+)/.exec(h);
+    if (m) {
+      var id = m[1];
+      try { id = decodeURIComponent(id); } catch (e) {}
+      if (allCourses().some(function (c) { return c.id === id; })) return { view: "course", id: id };
+    }
+    return { view: "home" };
+  }
+
+  function setHash(hash, push) {
+    if (location.hash === hash) return;
+    try {
+      if (push) history.pushState(null, "", hash);
+      else history.replaceState(null, "", hash);
+    } catch (e) {
+      // Some file:// contexts restrict history changes; fall back to assigning the hash.
+      if (push) location.hash = hash;
+    }
+  }
+
+  function courseHash(id) { return "#course=" + encodeURIComponent(id); }
+
+  function syncPlannerHash() {
+    if (landingShown) return;
+    setHash(courseHash(currentCourse().id), false);
+  }
+
+  function rememberTee(course) {
+    if (!prefs.teeByCourse || typeof prefs.teeByCourse !== "object") prefs.teeByCourse = {};
+    prefs.teeByCourse[course.id] = prefs.tee;
+  }
+
+  // Tee for a course picked on the landing page: the tee last used on that course, else its default.
+  function landingTee(course) {
+    var names = teeNames(course);
+    var saved = prefs.teeByCourse && prefs.teeByCourse[course.id];
+    if (saved && names.indexOf(saved) !== -1) return saved;
+    if (course.id === prefs.courseId && names.indexOf(prefs.tee) !== -1) return prefs.tee;
+    return names.indexOf("White") !== -1 ? "White" : names[0];
+  }
+
+  function defaultTeeOf(course) {
+    var names = teeNames(course);
+    return names.indexOf("White") !== -1 ? "White" : names[0];
+  }
+
+  function regionGroups(list) {
+    var groups = [
+      { key: "valdosta", label: "Valdosta / South GA", items: [] },
+      { key: "monticello", label: "Monticello / Big Bend, FL", items: [] },
+      { key: "emerald", label: "Emerald Coast, FL", items: [] },
+      { key: "mine", label: "My Courses", items: [] }
+    ];
+    list.forEach(function (c) {
+      if (!c.builtin) groups[3].items.push(c);
+      else if (c.region === "Monticello / Big Bend, FL") groups[1].items.push(c);
+      else if (c.region === "Emerald Coast, FL") groups[2].items.push(c);
+      else groups[0].items.push(c);
+    });
+    return groups.filter(function (g) { return g.items.length; });
+  }
+
+  // In-progress round: a saved active round with at least one score. Prefer the last selected course.
+  function activeRoundInfo() {
+    var rounds = storedJson("golfGamePlan.v1.rounds");
+    if (!rounds || typeof rounds !== "object") return null;
+    var list = allCourses();
+    var best = null;
+    Object.keys(rounds).forEach(function (k) {
+      var r = rounds[k];
+      if (!r || typeof r !== "object") return;
+      var cid = r.courseId || k;
+      var course = list.filter(function (c) { return c.id === cid; })[0];
+      if (!course) return;
+      var players = Array.isArray(r.players) ? r.players : [];
+      var any = false, thru = 0;
+      for (var h = 0; h < 18; h++) {
+        var hit = players.some(function (p) { return p && Array.isArray(p.scores) && p.scores[h] != null && Number(p.scores[h]) >= 1; });
+        if (hit) { any = true; thru = h + 1; }
+      }
+      if (!any) return;
+      var cand = { course: course, round: r, thru: thru, updated: String(r.updatedAt || r.startedAt || "") };
+      if (cid === prefs.courseId) cand.current = true;
+      if (!best) { best = cand; return; }
+      if (cand.current && !best.current) best = cand;
+      else if (!!cand.current === !!best.current && cand.updated > best.updated) best = cand;
+    });
+    return best;
+  }
+
+  function resumeInfo() {
+    var list = allCourses();
+    var act = activeRoundInfo();
+    if (act) {
+      var hole;
+      if (act.course.id === prefs.courseId && prefs.hole >= 0 && prefs.hole <= 17) hole = prefs.hole | 0;
+      else hole = Math.min(17, act.thru);
+      var tee = act.round.tee && teeNames(act.course).indexOf(act.round.tee) !== -1 ? act.round.tee : landingTee(act.course);
+      return { course: act.course, hole: hole, tee: tee, midRound: true, thru: act.thru };
+    }
+    var savedPrefs = storedJson(DB.KEYS ? DB.KEYS.prefs : "golfGamePlan.v1.prefs");
+    if (savedPrefs && typeof savedPrefs === "object" && savedPrefs.courseId) {
+      var c = list.filter(function (x) { return x.id === savedPrefs.courseId; })[0];
+      if (c) return { course: c, hole: null, tee: landingTee(c), midRound: false };
+    }
+    return null;
+  }
+
+  function clubsSaved() {
+    var b = storedJson(DB.KEYS ? DB.KEYS.bag : "golfGamePlan.v1.bag");
+    return !!(b && b.setupDone) || !!bag.setupDone;
+  }
+
+  function landingCardHtml(c) {
+    var pt = C.parTotals(c.pars);
+    var tee = defaultTeeOf(c);
+    var yds = C.teeTotals(c.tees[tee]).total;
+    var n = teeNames(c).length;
+    var tags = (c.edited ? '<span class="edited-tag">Edited</span>' : "") + (c.custom ? '<span class="edited-tag">Custom</span>' : "");
+    return '<button type="button" class="land-card' + (c.id === prefs.courseId && storedJson("golfGamePlan.v1.prefs") ? " land-card-current" : "") + '" data-land-course="' + esc(c.id) + '">' +
+      logoHtml(c, "sm") +
+      '<span class="land-card-text">' +
+        '<span class="land-card-name">' + esc(c.name) + "</span>" +
+        (c.location ? '<span class="land-card-loc">' + esc(c.location) + "</span>" : "") +
+        '<span class="land-card-meta">Par ' + pt.total + " · " + esc(tee) + " " + yds.toLocaleString() + ' yds · <span class="nowrap">' + n + (n === 1 ? " tee" : " tees") + "</span></span>" +
+        '<span class="land-card-tags">' + tags + "</span>" +
+      "</span>" +
+      (c.tagline ? '<span class="course-tagline land-card-tagline">' + esc(c.tagline) + "</span>" : "") +
+      '<span class="land-card-go" aria-hidden="true">Start →</span>' +
+    "</button>";
+  }
+
+  function renderLanding() {
+    custom = DB.loadCustom();
+    overrides = DB.loadOverrides();
+    var list = allCourses();
+    var groups = regionGroups(list);
+    if (!groups.some(function (g) { return g.key === landFilter; })) landFilter = "all";
+
+    var filters = [{ key: "all", label: "All" }].concat(groups.map(function (g) {
+      return { key: g.key, label: g.key === "monticello" ? "Monticello, FL" : g.label };
+    }));
+    $("landFilters").innerHTML = filters.map(function (f) {
+      var on = f.key === landFilter;
+      return '<button type="button" class="land-filter' + (on ? " land-filter-on" : "") + '" data-land-filter="' + f.key + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(f.label) + "</button>";
+    }).join("");
+
+    $("landCourseGroups").innerHTML = groups.filter(function (g) { return landFilter === "all" || g.key === landFilter; }).map(function (g) {
+      return '<div class="land-group" data-land-group="' + g.key + '">' +
+        '<h3 class="land-group-title"><span>' + esc(g.label) + '</span> <span class="land-group-count">' + g.items.length + "</span></h3>" +
+        '<div class="land-cards">' + g.items.map(landingCardHtml).join("") + "</div></div>";
+    }).join("");
+
+    var res = resumeInfo();
+    var box = $("landResume");
+    if (res) {
+      var sub = res.midRound
+        ? "Hole " + (res.hole + 1) + " · " + res.tee + " Tees · round in progress (thru " + res.thru + ")"
+        : res.tee + " Tees";
+      box.innerHTML = '<button type="button" class="land-resume-btn" id="landResumeBtn" data-course="' + esc(res.course.id) + '"' +
+        (res.hole != null ? ' data-hole="' + res.hole + '"' : "") + ' data-tee="' + esc(res.tee) + '">' +
+        '<span class="land-resume-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' +
+        '<span class="land-resume-text"><span class="land-resume-kicker">' + (res.midRound ? "Resume round" : "Continue") + "</span>" +
+        '<span class="land-resume-title">' + (res.midRound ? "Resume " : "Continue ") + esc(res.course.name) + "</span>" +
+        '<span class="land-resume-sub">' + esc(sub) + "</span></span>" +
+        '<span class="land-resume-arrow" aria-hidden="true">›</span></button>';
+      box.hidden = false;
+    } else {
+      box.innerHTML = "";
+      box.hidden = true;
+    }
+    $("landClubsBtn").textContent = clubsSaved() ? "Edit My Clubs" : "Set Up My Clubs";
+  }
+
+  function showLanding(opts) {
+    opts = opts || {};
+    landingShown = true;
+    $("setupModal").hidden = true;
+    $("plannerApp").hidden = true;
+    $("landing").hidden = false;
+    renderLanding();
+    if (opts.push) setHash("#home", true);
+    window.scrollTo(0, 0);
+  }
+
+  function enterPlanner(opts) {
+    opts = opts || {};
+    landingShown = false;
+    $("landing").hidden = true;
+    $("plannerApp").hidden = false;
+    suppressModal = !!opts.fromLanding;
+    if (opts.courseId) {
+      var c = allCourses().filter(function (x) { return x.id === opts.courseId; })[0];
+      if (c) {
+        var same = c.id === prefs.courseId;
+        prefs.tee = opts.tee && teeNames(c).indexOf(opts.tee) !== -1 ? opts.tee : landingTee(c);
+        prefs.courseId = c.id;
+        if (opts.hole != null) prefs.hole = Math.max(0, Math.min(17, opts.hole | 0));
+        else if (!same) prefs.hole = 0;
+        rememberTee(c);
+        DB.savePrefs(prefs);
+      }
+    }
+    if (window.GolfScoreUI && window.GolfScoreUI.reload) window.GolfScoreUI.reload();
+    setTab(opts.tab || "hole");
+    updateBanner();
+    if (suppressModal) $("setupModal").hidden = true;
+    else maybeShowModal();
+    if (opts.push) setHash(courseHash(currentCourse().id), true);
+    else if (!opts.skipHash) syncPlannerHash();
+    window.scrollTo(0, 0);
+  }
+
+  function applyRoute() {
+    var r = parseRoute();
+    if (r.view === "home") { showLanding(); return; }
+    if (r.view === "clubs") {
+      if (landingShown || $("plannerApp").hidden) enterPlanner({ tab: "clubs", fromLanding: true });
+      else setTab("clubs");
+      return;
+    }
+    // Deep link to a course.
+    var same = r.id === prefs.courseId;
+    enterPlanner({ courseId: r.id, fromLanding: false, hole: same ? null : 0 });
+  }
+
+  function wireLanding() {
+    $("landing").addEventListener("click", function (e) {
+      var f = e.target.closest("[data-land-filter]");
+      if (f) { landFilter = f.getAttribute("data-land-filter"); renderLanding(); return; }
+      var card = e.target.closest("[data-land-course]");
+      if (card) { enterPlanner({ courseId: card.getAttribute("data-land-course"), tab: "hole", fromLanding: true, push: true }); return; }
+      var rb = e.target.closest("#landResumeBtn");
+      if (rb) {
+        var hole = rb.hasAttribute("data-hole") ? Number(rb.getAttribute("data-hole")) : null;
+        enterPlanner({ courseId: rb.getAttribute("data-course"), tee: rb.getAttribute("data-tee"), hole: hole, tab: "hole", fromLanding: true, push: true });
+        return;
+      }
+      var pick = e.target.closest("#landPickBtn");
+      if (pick) {
+        e.preventDefault();
+        var tgt = $("landCourses");
+        if (tgt && tgt.scrollIntoView) tgt.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      if (e.target.closest("#landClubsBtn")) {
+        enterPlanner({ tab: "clubs", fromLanding: true, skipHash: true });
+        setHash("#clubs", true);
+      }
+    });
+    $("homeBtn").addEventListener("click", function () { showLanding({ push: true }); });
+    window.addEventListener("hashchange", applyRoute);
+    window.addEventListener("popstate", applyRoute);
+  }
+
   /* ---------------- init ---------------- */
 
   function init() {
@@ -787,11 +1056,13 @@
       var c = currentCourse();
       prefs.tee = teeNames(c).indexOf("White") !== -1 ? "White" : teeNames(c)[0];
       prefs.hole = 0;
+      rememberTee(currentCourse());
       DB.savePrefs(prefs); refreshCurrent();
+      syncPlannerHash();
       if (prefs.tab === "courses") renderCourses();
       if (prefs.tab === "score" && window.GolfScoreUI) window.GolfScoreUI.renderScorecard();
     });
-    $("teeSelect").addEventListener("change", function (e) { prefs.tee = e.target.value; DB.savePrefs(prefs); if (window.GolfScoreUI) window.GolfScoreUI.onTeeChange(); refreshCurrent(); if (prefs.tab === "score" && window.GolfScoreUI) window.GolfScoreUI.renderScorecard(); });
+    $("teeSelect").addEventListener("change", function (e) { prefs.tee = e.target.value; rememberTee(currentCourse()); DB.savePrefs(prefs); if (window.GolfScoreUI) window.GolfScoreUI.onTeeChange(); refreshCurrent(); if (prefs.tab === "score" && window.GolfScoreUI) window.GolfScoreUI.renderScorecard(); });
 
     document.querySelector(".tabs").addEventListener("click", function (e) {
       var b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab);
@@ -819,9 +1090,9 @@
     // Mark setup done once the player edits clubs.
     $("clubsView").addEventListener("change", function () { if (!bag.setupDone) { bag.setupDone = true; DB.saveBag(bag); updateBanner(); } });
 
+    wireLanding();
     updateBanner();
-    setTab(prefs.tab || "hole");
-    maybeShowModal();
+    applyRoute();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
