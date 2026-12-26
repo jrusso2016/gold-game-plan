@@ -29,8 +29,9 @@ export async function nearbyCourses(env, ctx, url, h) {
     place = { lat, lon, label: "your location" };
   }
 
+  const tried = [];
   const [map, community] = await Promise.all([
-    mapCourses(place.lat, place.lon, radius, ctx),
+    mapCourses(place.lat, place.lon, radius, ctx, tried),
     communityNear(env, place.lat, place.lon, radius),
   ]);
   return h.json({
@@ -38,6 +39,7 @@ export async function nearbyCourses(env, ctx, url, h) {
     place,
     radiusMiles: radius,
     mapAvailable: map !== null,
+    mapRefusals: tried,
     courses: OSM.merge(map || [], community, place.lat, place.lon, radius),
     community,
   });
@@ -49,7 +51,7 @@ function coord(value, max) {
   return Number.isFinite(n) && Math.abs(n) <= max ? n : null;
 }
 
-async function cached(key, ctx, load) {
+async function cached(key, ctx, days, load) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const req = new Request("https://golf-cache.internal/" + key);
   if (cache) {
@@ -59,7 +61,7 @@ async function cached(key, ctx, load) {
   const value = await load();
   if (cache && value !== null) {
     const res = new Response(JSON.stringify(value), {
-      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + DAY },
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + days * DAY },
     });
     ctx.waitUntil(cache.put(req, res));
   }
@@ -67,12 +69,18 @@ async function cached(key, ctx, load) {
 }
 
 /** Real courses from OpenStreetMap, or null when no map server answers. Location is rounded before it is sent. */
-function mapCourses(lat, lon, radius, ctx) {
+function mapCourses(lat, lon, radius, ctx, tried) {
   const la = Math.round(lat * 100) / 100;
   const lo = Math.round(lon * 100) / 100;
-  return cached(`map-v1?${la},${lo},${radius}`, ctx, async () => {
+  return cached(`map-v1?${la},${lo},${radius}`, ctx, 7, async () => {
+    const started = Date.now();
     const body = "data=" + encodeURIComponent(OSM.overpassQuery(la, lo, radius + 1));
-    for (const endpoint of OSM.ENDPOINTS) {
+    // These free servers turn away busy moments, so go round twice. If all refuse, the phone asks them itself.
+    for (const [turn, endpoint] of [...OSM.ENDPOINTS, ...OSM.ENDPOINTS].entries()) {
+      if (turn === OSM.ENDPOINTS.length) {
+        if (Date.now() - started > 8000) break;
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
       try {
         const res = await fetch(endpoint, {
           method: "POST",
@@ -80,19 +88,19 @@ function mapCourses(lat, lon, radius, ctx) {
           headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
           signal: AbortSignal.timeout(9000),
         });
-        if (!res.ok) continue;
+        if (!res.ok) { tried.push(res.status); continue; }
         const data = await res.json();
         // Overpass reports its own timeouts inside a 200 answer.
-        if (data.remark && !(data.elements || []).length) continue;
+        if (data.remark && !(data.elements || []).length) { tried.push("timeout"); continue; }
         return OSM.parseOverpass(data);
-      } catch (_) { /* try the next server */ }
+      } catch (err) { tried.push(err.name); }
     }
     return null;
   });
 }
 
 function geocode(q, ctx, h) {
-  return cached("place-v1?" + encodeURIComponent(q.toLowerCase()), ctx, async () => {
+  return cached("place-v1?" + encodeURIComponent(q.toLowerCase()), ctx, 30, async () => {
     const params = new URLSearchParams({ format: "jsonv2", limit: "1", q });
     if (/^\d{5}(-\d{4})?$/.test(q)) params.set("countrycodes", "us");
     let list;
