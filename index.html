@@ -70,6 +70,8 @@
     "Add Score modal with tee-shot, sand, water, and OB penalty tracking",
     "Round Stats and saved round history",
     "11 preloaded local courses plus custom course upload (CSV or JSON)",
+    "Find golf courses near you or in any town, and open scorecards golfers have entered",
+    "Add a scorecard from a photo, check it, and share it with every golfer",
     "Works offline and saves data on your device"
    ],
    "keywords": "golf course strategy planner, golf game plan app, golf club distance calculator, 100 yard approach golf strategy, golf scorecard app iPhone, punch shot distance planner, Valdosta Georgia golf courses, Stone Creek Valdosta, Kinderlou Forest, Francis Lake, Quitman Country Club, Moody Quiet Pines, Circlestone Adel, Jefferson Country Club Monticello FL, Rocky Bayou Niceville, Shalimar Pointe, Blackwater Golf Club Crestview, Gator Lakes Hurlburt Field, golf math sucks",
@@ -306,7 +308,7 @@
      "name": "Which golf courses are preloaded?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Eleven local courses: Stone Creek and Kinderlou Forest (Valdosta, GA), Quitman CC (Quitman, GA), Moody Quiet Pines (Moody AFB, GA), Francis Lake (Lake Park, GA), and Circlestone (Adel, GA) in Valdosta / South GA; Jefferson Country Club (Monticello, FL), Home of David \"Big Daddy\" Jackson!; and Rocky Bayou CC (Niceville, FL), Shalimar Pointe (Shalimar, FL), Blackwater Golf Club (Crestview, FL), and Gator Lakes Golf Course (Hurlburt Field, FL) on the Emerald Coast. You can also edit holes or add and upload your own courses."
+      "text": "Eleven local courses: Stone Creek and Kinderlou Forest (Valdosta, GA), Quitman CC (Quitman, GA), Moody Quiet Pines (Moody AFB, GA), Francis Lake (Lake Park, GA), and Circlestone (Adel, GA) in Valdosta / South GA; Jefferson Country Club (Monticello, FL), Home of David \"Big Daddy\" Jackson!; and Rocky Bayou CC (Niceville, FL), Shalimar Pointe (Shalimar, FL), Blackwater Golf Club (Crestview, FL), and Gator Lakes Golf Course (Hurlburt Field, FL) on the Emerald Coast. You can also edit holes or add and upload your own courses. Find any course searches near you or in any town using OpenStreetMap. Some of those courses have a scorecard a golfer already entered; for the rest you can photograph or type in the card, check it, and save it for everyone."
      }
     },
     {
@@ -322,7 +324,7 @@
      "name": "Is Golf Game Plan free, and where is my data saved?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes, Golf Game Plan (golfmathsucks.com, also called Golf Math Sucks) is free and needs no login or account. Your clubs, notes, scores, and saved rounds are stored in your browser on your own device, and you can export a full backup file anytime. It works in iPhone Safari and on desktop, and the offline single-file copy works without internet."
+      "text": "Yes, Golf Game Plan (golfmathsucks.com, also called Golf Math Sucks) is free and needs no login or account. Your clubs, notes, scores, and saved rounds are stored in your browser on your own device, and you can export a full backup file anytime. Optional crew tools (card reading, voice scoring, ask the caddie, round recaps, shared live rounds, and cloud backup) use a crew passcode and send only what each tool needs. It works in iPhone Safari and on desktop. After your first visit it opens with no signal, and there is an offline single-file copy too."
      }
     }
    ]
@@ -379,9 +381,15 @@
       </div>
       <div class="land-feature">
         <span class="land-feat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
-        <div><strong>Saved on your phone</strong><span>Works right in Safari with no login or account. Your clubs, notes, and rounds stay on this device.</span></div>
+        <div><strong>Saved on your phone</strong><span>Works right in Safari with no login or account, even with no signal. Your clubs, notes, and rounds stay on this device unless you turn on backup.</span></div>
       </div>
     </div>
+  </section>
+
+  <section class="land-section" id="landFind" aria-labelledby="landFindTitle">
+    <h2 class="land-h2" id="landFindTitle">Find any course</h2>
+    <p class="land-sub">Search near you or in any town. If a course has no scorecard yet, take a photo of the card and it's there for the next golfer too.</p>
+    <div id="landFinder"></div>
   </section>
 
   <section class="land-section" id="landCourses" aria-labelledby="landCoursesTitle">
@@ -404,7 +412,7 @@
       </details>
       <details class="land-faq-item">
         <summary>Which golf courses are preloaded?</summary>
-        <p>Eleven local courses: Stone Creek and Kinderlou Forest (Valdosta, GA), Quitman CC (Quitman, GA), Moody Quiet Pines (Moody AFB, GA), Francis Lake (Lake Park, GA), and Circlestone (Adel, GA) in Valdosta / South GA; Jefferson Country Club (Monticello, FL), Home of David "Big Daddy" Jackson!; and Rocky Bayou CC (Niceville, FL), Shalimar Pointe (Shalimar, FL), Blackwater Golf Club (Crestview, FL), and Gator Lakes Golf Course (Hurlburt Field, FL) on the Emerald Coast. You can also edit holes or add and upload your own courses.</p>
+        <p>Eleven local courses: Stone Creek and Kinderlou Forest (Valdosta, GA), Quitman CC (Quitman, GA), Moody Quiet Pines (Moody AFB, GA), Francis Lake (Lake Park, GA), and Circlestone (Adel, GA) in Valdosta / South GA; Jefferson Country Club (Monticello, FL), Home of David "Big Daddy" Jackson!; and Rocky Bayou CC (Niceville, FL), Shalimar Pointe (Shalimar, FL), Blackwater Golf Club (Crestview, FL), and Gator Lakes Golf Course (Hurlburt Field, FL) on the Emerald Coast. You can also edit holes or add and upload your own courses. Find any course searches near you or in any town using OpenStreetMap. Some of those courses have a scorecard a golfer already entered; for the rest you can photograph or type in the card, check it, and save it for everyone.</p>
       </details>
       <details class="land-faq-item">
         <summary>How do the scorecard, score icons, and penalties work?</summary>
@@ -412,7 +420,7 @@
       </details>
       <details class="land-faq-item">
         <summary>Is Golf Game Plan free, and where is my data saved?</summary>
-        <p>Yes, Golf Game Plan (golfmathsucks.com, also called Golf Math Sucks) is free and needs no login or account. Your clubs, notes, scores, and saved rounds are stored in your browser on your own device, and you can export a full backup file anytime. It works in iPhone Safari and on desktop, and the offline single-file copy works without internet.</p>
+        <p>Yes, Golf Game Plan (golfmathsucks.com, also called Golf Math Sucks) is free and needs no login or account. Your clubs, notes, scores, and saved rounds are stored in your browser on your own device, and you can export a full backup file anytime. Optional crew tools (card reading, voice scoring, ask the caddie, round recaps, shared live rounds, and cloud backup) use a crew passcode and send only what each tool needs. It works in iPhone Safari and on desktop. After your first visit it opens with no signal, and there is an offline single-file copy too.</p>
       </details>
     </div>
   </section>
@@ -464,6 +472,7 @@
       <div class="cond-row" id="condPills" aria-label="Playing condition"></div>
       <article class="card hole-card" id="holeCard"></article>
       <section class="card hole-score-card" id="holeScoreCard" aria-label="Hole score"></section>
+      <section id="caddieCard" aria-label="Ask the caddie"></section>
       <p class="course-note" id="courseNote" hidden></p>
       <div class="hole-nav">
         <button type="button" class="btn btn-secondary" id="prevHole">‹ Prev</button>
@@ -518,11 +527,19 @@
   </div>
 </div>
 
+<script src="js/osm.js"></script>
 <script src="js/courses.js"></script>
 <script src="js/strategy.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/scorecard.js"></script>
 <script src="js/scoreui.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/app.js"></script>
+<script src="js/finder.js"></script>
+<script src="js/scan.js"></script>
+<script src="js/crew.js"></script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(function () {});
+</script>
 </body>
 </html>

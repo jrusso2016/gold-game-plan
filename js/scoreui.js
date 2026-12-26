@@ -29,7 +29,10 @@
     return r || null;
   }
   function persist() { SC.saveRounds(rounds); }
-  function touch(r) { r.updatedAt = new Date().toISOString(); persist(); }
+  function touch(r) {
+    r.updatedAt = new Date().toISOString(); persist();
+    if (window.GolfCrew) window.GolfCrew.scoresChanged(r);
+  }
 
   function setScore(pi, h, v) {
     var r = getRound(true);
@@ -354,6 +357,7 @@
       nineHtml(r, c, 9, 18, "Back 9", "IN") +
       summaryHtml(r, c) +
       statsHtml(r, c) +
+      '<div id="crewTools"></div>' +
       '<div class="card"><h3>Legend</h3>' + SC.legendHtml() + "</div>" +
       '<div class="card sc-actions"><h3>Round actions</h3><div class="btn-row">' +
         '<button type="button" class="btn btn-primary" data-sc="save-history">Save Round to History</button>' +
@@ -367,6 +371,7 @@
       "</div>" +
       historyHtml();
     persist();
+    if (window.GolfCrew) window.GolfCrew.drawTools();
   }
 
   function refreshAll() {
@@ -432,6 +437,7 @@
       history.push(SC.snapshot(r, c, tee(), c.tees[tee()]));
       SC.saveHistory(history);
       flash("Round saved to Past Rounds.");
+      if (window.GolfCrew) window.GolfCrew.roundSaved();
       renderScorecard();
       var m1 = $("scMsg"); if (m1) m1.textContent = "Round saved to Past Rounds.";
     } else if (a === "share") { share(); }
@@ -443,7 +449,7 @@
       nr.trackPutts = r.trackPutts;
       nr.players = keepNames.map(function (n) { return SC.newPlayer(n); });
       rounds[r.courseId] = nr;
-      ui.clearAsk = false; persist();
+      ui.clearAsk = false; touch(nr);
       flash("New round started. Past rounds and clubs are unchanged.");
       renderScorecard();
       var m2 = $("scMsg"); if (m2) m2.textContent = ui.msg;
@@ -451,6 +457,7 @@
     else if (a === "hist-del") { ui.deleteAsk = b.dataset.id; renderScorecard(); }
     else if (a === "hist-del-no") { ui.deleteAsk = null; renderScorecard(); }
     else if (a === "hist-del-yes") {
+      if (window.GolfCrew) window.GolfCrew.roundDeleted(ui.deleteAsk);
       history = history.filter(function (h) { return h.id !== ui.deleteAsk; });
       ui.deleteAsk = null; SC.saveHistory(history); renderScorecard();
     }
@@ -538,6 +545,7 @@
   function closeModal(saved) {
     var el = $("scoreModal");
     if (!el || el.hidden) return;
+    if (window.GolfCrew) window.GolfCrew.cancelVoice();
     el.hidden = true;
     document.body.classList.remove("sm-open");
     var op = modal && modal.opener;
@@ -621,6 +629,7 @@
           '<label class="field sm-field"><span>Strokes (before penalties)</span><select id="smBase" class="sc-select" data-m="base">' + baseOpts + "</select></label>" +
           '<label class="field sm-field sm-putts"><span>Putts (optional)</span><select id="smPutts" class="sc-select" data-m="putts">' + SC.puttsOptions(modal.putts) + "</select></label>" +
         "</div>" +
+        voiceHtml() +
         '<fieldset class="sm-group"><legend>Tee Shot' + (isPar3 ? " (Par 3)" : "") + "</legend>" +
           '<div class="tick-row">' + teeOpts.map(function (o) {
             var on = modal.teeShot === o[0];
@@ -649,6 +658,38 @@
     if (nb) nb.scrollTop = keepScroll;
   }
 
+  /* ---------------- say the score ---------------- */
+  function voiceHtml() {
+    if (!window.GolfCrew || !window.GolfCloud.available()) return "";
+    var v = modal.voice || {};
+    var label = v.state === "recording" ? "Stop, I'm done" : v.state === "reading" ? "Working it out…" : v.state === "starting" ? "Starting…" : "Say it instead";
+    return '<div class="sm-voice"><button type="button" class="btn ' + (v.state === "recording" ? "btn-primary" : "btn-secondary") + ' btn-sm" data-sc="m-voice"' + (v.state === "reading" || v.state === "starting" ? " disabled" : "") + ">" + label + "</button>" +
+      '<span class="muted small" role="status">' + esc(v.msg || (v.state === "recording" ? "Listening. Try “five, two putts, tee shot left.”" : "")) + "</span></div>";
+  }
+
+  function voiceClick() {
+    var mine = modal;
+    if (mine.voice && mine.voice.state === "recording") { window.GolfCrew.stopVoice(); return; }
+    function show(state, msg) {
+      if (modal !== mine) return;
+      mine.voice = { state: state, msg: msg || "" };
+      renderModal(); refocusModal('[data-sc="m-voice"]');
+    }
+    show("starting");
+    var par = Number(course().pars[mine.h]) || 4;
+    window.GolfCrew.startVoice(mine.h + 1, par, show).then(function (r) {
+      if (modal !== mine) return;
+      if (!r.transcript) { show("", "Didn't catch that. Try again, or use the dropdowns."); return; }
+      if (r.hole && r.hole !== mine.h + 1) { show("", "Heard “" + r.transcript + "”. That sounds like hole " + r.hole + ", and this is hole " + (mine.h + 1) + ", so nothing was filled in."); return; }
+      var teeOk = par === 3 ? ["green", "left", "right"] : ["fairway", "left", "right"];
+      if (r.baseScore != null) mine.base = SC.cleanScore(r.baseScore);
+      if (r.putts != null) mine.putts = SC.cleanPutts(r.putts);
+      if (teeOk.indexOf(r.teeShot) >= 0) mine.teeShot = r.teeShot;
+      ["sand", "water", "ob"].forEach(function (k) { if (r[k] != null) mine[k] = Math.max(0, Math.min(SC.MAX_HAZARD, r[k])); });
+      show("", "Heard “" + r.transcript + "”. Check it, then save.");
+    }).catch(function (err) { show("", err.cancelled ? "" : err.message); });
+  }
+
   function refocusModal(sel) {
     var el = $("scoreModal"); if (!el) return;
     var t = el.querySelector(sel);
@@ -660,6 +701,7 @@
   function onModalClick(a, b) {
     if (!modal) return;
     if (a === "m-cancel") { closeModal(false); return; }
+    if (a === "m-voice") { voiceClick(); return; }
     if (a === "m-tee") {
       var v = b.dataset.v;
       modal.teeShot = modal.teeShot === v ? null : v;
@@ -759,6 +801,7 @@
     decorateAll: decorateAll,
     renderScorecard: renderScorecard,
     reload: reload,
+    currentRound: function () { return getRound(false); },
     exportData: exportData,
     importData: importData,
     onTeeChange: function () {

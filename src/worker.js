@@ -1,5 +1,5 @@
 /**
- * Golf Game Plan — Cloudflare Worker API (cf-v1)
+ * Golf Game Plan — Cloudflare Worker API (cf-v2)
  *
  * Static files (index.html, styles.css, js/*, assets/*) are served by Cloudflare
  * before this script runs, unless the path does not match a file.
@@ -10,9 +10,13 @@
  *   env.AI              Workers AI
  *   env.DB              D1
  *   env.CREW_PASSCODE   secret set in the dashboard (not in git)
+ *
+ * Public routes: /api/health, GET /api/nearby-courses, GET /api/courses.
+ * Everything else needs the X-Crew-Passcode header.
  */
+import { getCourse, nearbyCourses, saveCourse, searchCourses } from "./community.js";
 
-const VERSION = "cf-v1";
+const VERSION = "cf-v2";
 
 // Text + vision. Llama 4 Scout is multimodal and its docs do not require the
 // one-time "agree" license call that Llama 3.2 11B Vision requires.
@@ -31,7 +35,7 @@ const MAX_PAYLOAD_CHARS = 400_000;
 const TEE_SHOTS = ["fairway", "green", "left", "right"];
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
@@ -50,10 +54,12 @@ export default {
     }
 
     if (path === "/api" || path.startsWith("/api/")) {
-      const denied = await guard(request, env);
-      if (denied) return denied;
       try {
-        return await routeApi(request, env, url, path);
+        const open = await routePublic(request, env, ctx, url, path);
+        if (open) return open;
+        const denied = await guard(request, env);
+        if (denied) return denied;
+        return await routeApi(request, env, ctx, url, path);
       } catch (err) {
         const message = err && err.expose ? err.message : "Something went wrong handling that request.";
         const status = err && err.status ? err.status : 500;
@@ -68,8 +74,24 @@ export default {
   },
 };
 
-async function routeApi(request, env, url, path) {
+/** Finding courses and reading shared scorecards works for every golfer, without the passcode. */
+async function routePublic(request, env, ctx, url, path) {
+  if (request.method !== "GET") return null;
+  if (path === "/api/nearby-courses") return nearbyCourses(env, ctx, url, helpers);
+  if (path === "/api/courses") return searchCourses(env, url, helpers);
+  const course = path.match(/^\/api\/courses\/([^/]+)$/);
+  if (course) return getCourse(env, decodePart(course[1]), helpers);
+  return null;
+}
+
+function decodePart(value) {
+  try { return decodeURIComponent(value); } catch (_) { throw httpError(400, "That address is not valid."); }
+}
+
+async function routeApi(request, env, ctx, url, path) {
   const method = request.method;
+
+  if (path === "/api/courses" && method === "POST") return saveCourse(request, env, ctx, helpers);
 
   if (path === "/api/recap" && method === "POST") return handleRecap(request, env);
   if (path === "/api/voice-score" && method === "POST") return handleVoiceScore(request, env, url);
@@ -79,12 +101,14 @@ async function routeApi(request, env, url, path) {
   if (path === "/api/rounds" && method === "GET") return listRounds(env, url);
   if (path === "/api/rounds" && method === "POST") return saveRound(request, env);
   const roundDel = path.match(/^\/api\/rounds\/([^/]+)$/);
-  if (roundDel && method === "DELETE") return deleteRound(env, url, decodeURIComponent(roundDel[1]));
+  if (roundDel && method === "DELETE") return deleteRound(env, url, decodePart(roundDel[1]));
 
   if (path === "/api/live-rounds" && method === "POST") return createLiveRound(request, env);
   const live = path.match(/^\/api\/live-rounds\/([^/]+)$/);
-  if (live && method === "GET") return getLiveRound(env, decodeURIComponent(live[1]));
-  if (live && method === "PUT") return putLiveRound(request, env, decodeURIComponent(live[1]));
+  if (live && method === "GET") return getLiveRound(env, decodePart(live[1]));
+  if (live && method === "PUT") return putLiveRound(request, env, decodePart(live[1]));
+  const entry = path.match(/^\/api\/live-rounds\/([^/]+)\/entries$/);
+  if (entry && method === "POST") return putLiveEntry(request, env, decodePart(entry[1]));
 
   return json({ ok: false, error: "Unknown API route." }, 404);
 }
@@ -152,9 +176,23 @@ function parseModelJson(result) {
   }
 }
 
-async function runText(env, system, user, maxTokens) {
+/** Run a model and turn Cloudflare's own failures into plain words. */
+async function runModel(env, model, input) {
   if (!env.AI) throw httpError(503, "Workers AI is not connected to this Worker.");
-  const result = await env.AI.run(TEXT_MODEL, {
+  try {
+    return await env.AI.run(model, input);
+  } catch (err) {
+    const text = String((err && err.message) || err);
+    console.error("AI call failed", model, text);
+    if (/4006|neuron|daily free/i.test(text)) {
+      throw httpError(429, "Today's free AI allowance is used up. It resets at midnight UTC. You can still type everything in.");
+    }
+    throw httpError(502, "The AI helper didn't answer. Try again in a moment.");
+  }
+}
+
+async function runText(env, system, user, maxTokens) {
+  const result = await runModel(env, TEXT_MODEL, {
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },
@@ -258,7 +296,7 @@ async function handleVoiceScore(request, env, url) {
   if (!audio.bytes.length) throw httpError(400, "No audio was included.");
   if (audio.bytes.length > MAX_AUDIO_BYTES) throw httpError(413, "Audio is too large. Keep the clip under 8 MB.");
 
-  const speech = await env.AI.run(SPEECH_MODEL, {
+  const speech = await runModel(env, SPEECH_MODEL, {
     audio: bytesToBase64(audio.bytes),
     task: "transcribe",
     language: "en",
@@ -326,7 +364,7 @@ async function handleScanCard(request, env) {
   if (bytes > MAX_IMAGE_BYTES) throw httpError(413, "Image is larger than 4 MB.");
   if (!/^image\/(jpeg|jpg|png|webp|gif)$/i.test(mime)) throw httpError(400, "mimeType must be a JPEG, PNG, WEBP, or GIF image.");
 
-  const result = await env.AI.run(VISION_MODEL, {
+  const result = await runModel(env, VISION_MODEL, {
     messages: [
       {
         role: "system",
@@ -335,6 +373,7 @@ async function handleScanCard(request, env) {
           "Return JSON only, no markdown.",
           "Shape: {\"courseName\": string|null, \"tees\": [{\"name\": string, \"yardages\": (number|null)[18], \"rating\": number|null, \"slope\": number|null}], \"pars\": (number|null)[18], \"handicaps\": (number|null)[18], \"notes\": string|null}.",
           "Use null for any cell you cannot read. Never invent yardages, pars, handicaps, ratings, or slopes.",
+          "Read each tee row across holes 1 to 18 in order. Skip the OUT, IN, TOTAL and INITIAL columns, they are not holes.",
           "If the card has fewer or more than 18 holes, still use nulls for missing holes and mention that in notes.",
         ].join(" "),
       },
@@ -346,7 +385,7 @@ async function handleScanCard(request, env) {
         ],
       },
     ],
-    max_tokens: 1200,
+    max_tokens: 3000,
     temperature: 0,
   });
 
@@ -499,6 +538,32 @@ async function putLiveRound(request, env, code) {
   return json({ ok: true, roomCode: room });
 }
 
+/**
+ * One phone's scores inside a live round. Written in a single statement so two phones
+ * saving at the same moment can't erase each other.
+ */
+async function putLiveEntry(request, env, code) {
+  requireDb(env);
+  const room = normalizeRoomCode(code);
+  const body = await readJson(request, 40_000);
+  const entryId = body && typeof body.entryId === "string" ? body.entryId : "";
+  if (!/^[a-z0-9]{6,24}$/.test(entryId)) throw httpError(400, "entryId must be 6 to 24 letters and numbers.");
+  if (!body.entry || typeof body.entry !== "object") throw httpError(400, "Send the scores as entry.");
+  const entryJson = JSON.stringify(body.entry);
+  if (entryJson.length > 20_000) throw httpError(413, "Those scores are too large to share.");
+  const row = await env.DB.prepare(
+    `UPDATE live_rounds SET payload_json = json_set(payload_json, '$.entries', json_set(COALESCE(json_extract(payload_json, '$.entries'), '{}'), ?, json(?))),
+       updated_at = CURRENT_TIMESTAMP
+     WHERE room_code = ? AND length(payload_json) < ? RETURNING room_code, course_id, tee, payload_json, updated_at`
+  ).bind("$." + '"' + entryId + '"', entryJson, room, MAX_PAYLOAD_CHARS - 20_000).first();
+  if (!row) {
+    const exists = await env.DB.prepare("SELECT room_code FROM live_rounds WHERE room_code = ?").bind(room).first();
+    if (!exists) return json({ ok: false, error: "No live round with that code." }, 404);
+    throw httpError(413, "That live round is full. Start a new one.");
+  }
+  return json({ ok: true, roomCode: row.room_code, courseId: row.course_id, tee: row.tee, payload: parsePayload(row.payload_json), updatedAt: row.updated_at });
+}
+
 /* ---------------- input helpers ---------------- */
 
 async function readJson(request, maxBytes) {
@@ -643,6 +708,7 @@ function clampInt(value, min, max) {
 }
 
 function finiteOrNull(value) {
+  if (value == null || value === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
@@ -673,3 +739,6 @@ function json(data, status) {
     },
   });
 }
+
+/** Shared with community.js. */
+const helpers = { json, httpError, readJson, cleanText, requireDb, normalizeTees, normalizeHoleList };

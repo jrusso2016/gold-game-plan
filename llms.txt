@@ -20,6 +20,9 @@
 - Add Score modal: tee shot result (fairway hit on par 4s and 5s, or par 3 tee shot on target, plus left or right), sand (stat only), water (+1), OB (+2 by default, or +1)
 - Round Stats: fairways hit, par 3 greens, misses left/right, sand, water, OB, and penalty strokes
 - Courses tab: edit holes, restore defaults, add a course, upload a scorecard (CSV or JSON), and export a full backup
+- Find any course: search by phone location, city, or ZIP. Course locations come from OpenStreetMap; scorecards are entered and confirmed by golfers
+- Add a scorecard: photograph or type in a card, check every number, and save it for every golfer or only on your phone
+- Crew tools (passcode): card reading, voice scoring, ask the caddie, round recap, shared live rounds, cloud backup of past rounds
 - Offline single-file copy (offline-single-file.html) that works without internet
 
 ## Preloaded courses
@@ -58,7 +61,7 @@ Yes. In My Clubs you enter your own full and punch yardages for every club, choo
 
 ### Which golf courses are preloaded?
 
-Eleven local courses: Stone Creek and Kinderlou Forest (Valdosta, GA), Quitman CC (Quitman, GA), Moody Quiet Pines (Moody AFB, GA), Francis Lake (Lake Park, GA), and Circlestone (Adel, GA) in Valdosta / South GA; Jefferson Country Club (Monticello, FL), Home of David "Big Daddy" Jackson!; and Rocky Bayou CC (Niceville, FL), Shalimar Pointe (Shalimar, FL), Blackwater Golf Club (Crestview, FL), and Gator Lakes Golf Course (Hurlburt Field, FL) on the Emerald Coast. You can also edit holes or add and upload your own courses.
+Eleven local courses: Stone Creek and Kinderlou Forest (Valdosta, GA), Quitman CC (Quitman, GA), Moody Quiet Pines (Moody AFB, GA), Francis Lake (Lake Park, GA), and Circlestone (Adel, GA) in Valdosta / South GA; Jefferson Country Club (Monticello, FL), Home of David "Big Daddy" Jackson!; and Rocky Bayou CC (Niceville, FL), Shalimar Pointe (Shalimar, FL), Blackwater Golf Club (Crestview, FL), and Gator Lakes Golf Course (Hurlburt Field, FL) on the Emerald Coast. You can also edit holes or add and upload your own courses. Find any course searches near you or in any town using OpenStreetMap. Some of those courses have a scorecard a golfer already entered; for the rest you can photograph or type in the card, check it, and save it for everyone.
 
 ### How do the scorecard, score icons, and penalties work?
 
@@ -66,7 +69,7 @@ Pick scores and optional putts from dropdowns, or tap Log to open the Add Score 
 
 ### Is Golf Game Plan free, and where is my data saved?
 
-Yes, Golf Game Plan (golfmathsucks.com, also called Golf Math Sucks) is free and needs no login or account. Your clubs, notes, scores, and saved rounds are stored in your browser on your own device, and you can export a full backup file anytime. It works in iPhone Safari and on desktop, and the offline single-file copy works without internet.
+Yes, Golf Game Plan (golfmathsucks.com, also called Golf Math Sucks) is free and needs no login or account. Your clubs, notes, scores, and saved rounds are stored in your browser on your own device, and you can export a full backup file anytime. Optional crew tools (card reading, voice scoring, ask the caddie, round recaps, shared live rounds, and cloud backup) use a crew passcode and send only what each tool needs. It works in iPhone Safari and on desktop. After your first visit it opens with no signal, and there is an offline single-file copy too.
 
 ## Links
 

@@ -989,3 +989,51 @@ body.sm-open { overflow: hidden; }
 .land-faq-item[open] summary { background: #EBF2FA; border-bottom: 1px solid #DCE8F6; }
 .land-faq-item summary:focus-visible { outline: 3px solid #5B92CC; outline-offset: -3px; }
 .land-faq-item p { margin: 0; padding: 10px 14px 12px; color: #334155; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ===================== Find, scan and crew tools (v7) ===================== */
+.find-card .btn-block { margin: 4px 0; }
+.find-form { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 0 8px; align-items: end; }
+.find-form .btn { grid-column: 1 / -1; margin-top: 4px; }
+.find-near { font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
+.find-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.find-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.find-row .btn { flex: 0 0 auto; }
+.find-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.find-tag { font-size: 0.76rem; font-weight: 700; padding: 1px 8px; border-radius: 6px; border: 1.5px dashed var(--steel); color: var(--slate); }
+.find-tag-on { border-style: solid; border-color: var(--cobalt); background: var(--ice); color: var(--navy); }
+.find-card a { color: var(--cobalt); }
+
+.scan-box { max-width: 640px; }
+.scan-start { display: flex; flex-direction: column; gap: 10px; }
+.scan-wait { display: flex; align-items: center; gap: 12px; padding: 20px 0; }
+.spin { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; border: 4px solid var(--ice); border-top-color: var(--cobalt); animation: x-spin 0.9s linear infinite; }
+@keyframes x-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 4s; } }
+.scan-place { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.scan-tee { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 6px; align-items: end; }
+.scan-tee .icon-btn { margin-bottom: 8px; }
+.scan-box .table-scroll { flex: 0 0 auto; }
+.scan-holes, .scan-totals, .live-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.scan-holes th, .scan-holes td { padding: 3px; text-align: center; }
+.scan-holes thead th { font-size: 0.8rem; color: var(--slate); }
+.scan-holes th:first-child { position: sticky; left: 0; background: #FFFFFF; min-width: 38px; }
+.scan-holes .scan-in { min-width: 56px; padding: 8px 4px; text-align: center; }
+.scan-holes .scan-blank { border: 2px dashed var(--cobalt); background: var(--ice-2); }
+.scan-totals th, .scan-totals td, .live-table th, .live-table td { padding: 7px 6px; text-align: right; border-top: 1px solid var(--border); }
+.scan-totals th:first-child, .live-table th:first-child { text-align: left; overflow-wrap: anywhere; }
+.scan-totals thead th, .live-table thead th { border-top: 0; font-size: 0.8rem; color: var(--slate); }
+
+.sm-voice { display: flex; align-items: center; gap: 10px; }
+.sm-voice .btn { flex: 0 0 auto; }
+.crew-sum { cursor: pointer; font-weight: 800; color: var(--cobalt); min-height: 32px; }
+.caddie-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: end; }
+.caddie-wide { grid-column: 1 / -1; }
+.crew-answer { background: var(--ice-2); border-left: 4px solid var(--cobalt); border-radius: 8px; padding: 10px 12px; margin: 10px 0 0; }
+.crew-answer p { margin: 4px 0 0; }
+.crew-warn { background: var(--ice-2); border: 1.5px dashed var(--steel); border-radius: 8px; padding: 8px 10px; }
+.crew-line { display: flex; align-items: flex-end; gap: 8px; }
+.crew-line .field { flex: 1 1 auto; }
+.crew-line .btn { flex: 0 0 auto; margin-bottom: 6px; min-height: 44px; }
+.live-code { font-size: 1.4rem; letter-spacing: 0.12em; color: var(--cobalt); }
+.x-dialog .sm-body > * { flex-shrink: 0; }
+.x-dialog .sm-body p { margin: 0; }

@@ -24,7 +24,8 @@ Francis Lake keeps the original Par 3 / Par 5 on holes 4 and 5. Some older score
 
 - `index.html`, `styles.css`, `js/*.js`, `assets/` — the GitHub Pages site (no build step).
 - `offline-single-file.html` — the same app in one file, with the logos embedded, for opening directly in Safari with no internet.
-- `tests/verify.mjs` — Node checks (not needed on the website).
+- `src/` — the Cloudflare Worker behind `/api/` (not published as files). `js/osm.js` is used by both the site and the Worker.
+- `sw.js` — opens the site with no signal.
 
 ## Put it on GitHub Pages
 
@@ -120,6 +121,21 @@ Course logos are shown for identification. They were sourced from the courses' o
 Moody Quiet Pines has no public standalone logo file, so the app shows a simple placeholder pine-and-flag "QP" monogram. It is not an official Moody AFB or Quiet Pines logo.
 
 The app interface uses only shades of blue and neutral colors so it stays easy to read for colorblind golfers. The logos themselves keep their original artwork.
+
+## Find, scan and crew tools (version 7)
+
+- **Find any course** (home page and Courses tab): searches OpenStreetMap by phone location, city or ZIP, 10 to 50 miles. Results are marked **In the app**, **Scorecard ready** (a golfer entered it) or **No scorecard yet**. No passcode needed. A link ending in `#course=cc-...` opens a shared scorecard on any phone.
+- **Add a scorecard**: photograph the card or type it in. The reader leaves anything it can't read blank. Every par and every yardage must be filled in and the "I checked these numbers" box ticked before it saves, either for everyone or only on that phone. Shared cards are always labeled user-entered.
+- **Crew tools** need the crew passcode, asked for once and kept in that browser's `localStorage`: card reading, saving for everyone, **Say it instead** in the Add Score window, **Ask the caddie** on the Hole tab, and **Round recap**, **Play together** and **Cloud backup** on the Scorecard tab.
+- **No signal**: `sw.js` keeps a copy of the site on the phone. It always tries the network first. When you add a file the site needs, add it to `CORE` in `sw.js` and raise the number in `CACHE`.
+- `offline-single-file.html` is still the version 6 app, without these tools.
+
+| Route | Passcode | What it does |
+| --- | --- | --- |
+| `GET /api/nearby-courses?lat=&lon=&radiusMiles=` or `?q=` | no | Courses near a point or place, merged with saved scorecards |
+| `GET /api/courses?q=`, `GET /api/courses/:id` | no | Find or read a shared scorecard |
+| `POST /api/courses` | yes | Save a confirmed scorecard. 409 with `code: "exists"` if there is one; send `replaceId` to replace it |
+| `POST /api/live-rounds/:code/entries` | yes | One phone's scores in a shared round |
 
 ## Notes
 

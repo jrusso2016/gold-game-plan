@@ -173,7 +173,7 @@
         '<p class="banner-loc">' + esc(course.location || "") + "</p>" +
         (course.tagline ? '<p class="banner-tagline">' + esc(course.tagline) + "</p>" : "") +
         '<p class="banner-tee"><strong>' + esc(tee) + " Tees</strong> · " + tt.total.toLocaleString() + " yds · Par " + pt.total +
-          (info ? " · Rating " + info.rating + " / Slope " + info.slope : "") + "</p>" +
+          (info ? " · Rating " + esc(info.rating) + " / Slope " + esc(info.slope) : "") + "</p>" +
         '<p class="banner-splits">Out ' + tt.out.toLocaleString() + " · In " + tt.inn.toLocaleString() + " · Par " + pt.out + "/" + pt.inn + "</p>" +
         (course.sourceNote ? '<p class="banner-note">' + esc(course.sourceNote) + "</p>" : "") +
       "</div>";
@@ -539,6 +539,7 @@
     }
 
     $("coursesView").innerHTML =
+      '<h2 class="land-h2">Find a course</h2><div id="coursesFinder"></div>' +
       '<div class="card"><h2>Courses</h2><p class="muted">Tap Edit to change any hole\'s par, yardage, or name. Changes save on this device.</p><div class="course-list">' + cards + "</div></div>" +
       editor +
       '<div class="card">' +
@@ -559,6 +560,7 @@
         '<p class="msg" id="courseMsg" role="status"></p>' +
       "</div>";
     wireCourses();
+    if (window.GolfFinder) window.GolfFinder.mount($("coursesFinder"));
   }
 
   function courseEditorHtml(c) {
@@ -567,7 +569,7 @@
     for (var h = 0; h < 18; h++) {
       body += '<div class="ed-hole-card">' +
         '<div class="ed-top"><span class="ed-hole">Hole ' + (h + 1) + "</span>" +
-        '<label class="ed-field ed-par-field"><span>Par</span><select class="ed-par" data-h="' + h + '" aria-label="Hole ' + (h + 1) + ' par">' + [3, 4, 5].map(function (p) { return '<option value="' + p + '"' + (c.pars[h] === p ? " selected" : "") + ">" + p + "</option>"; }).join("") + "</select></label>" +
+        '<label class="ed-field ed-par-field"><span>Par</span><select class="ed-par" data-h="' + h + '" aria-label="Hole ' + (h + 1) + ' par">' + (c.pars[h] === 6 ? [3, 4, 5, 6] : [3, 4, 5]).map(function (p) { return '<option value="' + p + '"' + (c.pars[h] === p ? " selected" : "") + ">" + p + "</option>"; }).join("") + "</select></label>" +
         '<label class="ed-field ed-name-field"><span>Name (optional)</span><input type="text" class="ed-name" data-h="' + h + '" value="' + esc(c.names[h] || "") + '" aria-label="Hole ' + (h + 1) + ' name"></label></div>' +
         '<div class="ed-tees">' + tees.map(function (t) { return '<label class="ed-field"><span>' + esc(t) + ' yds</span><input type="number" inputmode="numeric" class="ed-yds" data-h="' + h + '" data-tee="' + esc(t) + '" value="' + c.tees[t][h] + '" aria-label="Hole ' + (h + 1) + " " + esc(t) + ' yards"></label>'; }).join("") + "</div>" +
       "</div>";
@@ -1095,6 +1097,29 @@
     applyRoute();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  /* What the finder, scanner and crew tools may use. */
+  window.GolfApp = {
+    courses: allCourses,
+    course: currentCourse,
+    tee: function () { return currentTee(currentCourse()); },
+    prefs: function () { return prefs; },
+    bag: function () { return bag; },
+    clubs: function () {
+      return bag.clubs.filter(function (c) { return c.inBag && Number(c.full) > 0; }).map(function (c) {
+        return { name: c.name, fullYards: Number(c.full), punchYards: punchOf(c) };
+      });
+    },
+    /* Add a course to My Courses, or update it if it is already there. */
+    putCourse: function (course) {
+      course.custom = true;
+      custom = custom.filter(function (c) { return c.id !== course.id; }).concat(course);
+      DB.saveCustom(custom);
+      if (landingShown) renderLanding();
+      else { renderSelectors(); if (prefs.tab === "courses") renderCourses(); }
+    },
+    openCourse: function (id, tab) { enterPlanner({ courseId: id, tab: tab || "hole", fromLanding: true, push: true }); }
+  };
+
+  // The scripts sit at the end of the page, so everything init needs is already there.
+  init();
 })();
