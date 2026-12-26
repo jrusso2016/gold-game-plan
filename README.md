@@ -41,7 +41,7 @@ Francis Lake keeps the original Par 3 / Par 5 on holes 4 and 5. Some older score
 1. Open the GitHub Pages link in **Safari**.
 2. Tap the **Share** button (square with an arrow).
 3. Scroll down and tap **Add to Home Screen**.
-4. Tap **Add**. The Golf Plan flag icon appears on the Home Screen and opens full screen.
+4. Tap **Add**. The Golf Plan Bigfoot icon appears on the Home Screen and opens full screen.
 
 To use the offline file instead: save `offline-single-file.html` to the Files app, open it in Safari, and use Share → Add to Home Screen. Everything, including logos, is inside that one file.
 
