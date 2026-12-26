@@ -132,7 +132,7 @@ The app interface uses only shades of blue and neutral colors so it stays easy t
 
 | Route | Passcode | What it does |
 | --- | --- | --- |
-| `GET /api/nearby-courses?lat=&lon=&radiusMiles=` or `?q=` | no | Courses near a point or place, merged with saved scorecards |
+| `GET /api/nearby-courses?lat=&lon=&radiusMiles=` or `?q=` | no | Courses near a point or place, merged with saved scorecards. The app adds `&map=saved` first, then asks the map servers from the phone, then from here |
 | `GET /api/courses?q=`, `GET /api/courses/:id` | no | Find or read a shared scorecard |
 | `POST /api/courses` | yes | Save a confirmed scorecard. 409 with `code: "exists"` if there is one; send `replaceId` to replace it |
 | `POST /api/live-rounds/:code/entries` | yes | One phone's scores in a shared round |

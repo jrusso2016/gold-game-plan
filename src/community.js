@@ -31,7 +31,8 @@ export async function nearbyCourses(env, ctx, url, h) {
 
   const tried = [];
   const [map, community] = await Promise.all([
-    mapCourses(place.lat, place.lon, radius, ctx, tried),
+    // The app asks for the saved map first, then tries the map from the phone itself.
+    mapCourses(place.lat, place.lon, radius, ctx, tried, url.searchParams.get("map") === "saved"),
     communityNear(env, place.lat, place.lon, radius),
   ]);
   return h.json({
@@ -69,10 +70,11 @@ async function cached(key, ctx, days, load) {
 }
 
 /** Real courses from OpenStreetMap, or null when no map server answers. Location is rounded before it is sent. */
-function mapCourses(lat, lon, radius, ctx, tried) {
+function mapCourses(lat, lon, radius, ctx, tried, savedOnly) {
   const la = Math.round(lat * 100) / 100;
   const lo = Math.round(lon * 100) / 100;
   return cached(`map-v1?${la},${lo},${radius}`, ctx, 7, async () => {
+    if (savedOnly) return null;
     const started = Date.now();
     const body = "data=" + encodeURIComponent(OSM.overpassQuery(la, lo, radius + 1));
     // These free servers turn away busy moments, so go round twice. If all refuse, the phone asks them itself.

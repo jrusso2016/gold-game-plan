@@ -41,31 +41,49 @@
     return out.sort(function (a, b) { return a.miles - b.miles; });
   }
 
-  /* If the site's own map lookup is busy, ask OpenStreetMap from the phone. */
+  /* Ask OpenStreetMap from the phone. The free map servers often turn away busy cloud servers, but answer a phone.
+   * Each server gets a 4 second head start on the next. The first good answer wins; null if none answer. */
   function mapFromPhone(place, radius) {
     var body = "data=" + encodeURIComponent(OSM.overpassQuery(place.lat, place.lon, radius));
-    function attempt(i) {
-      if (i >= OSM.ENDPOINTS.length) return Promise.resolve(null);
-      var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, 12000);
-      return fetch(OSM.ENDPOINTS[i], { method: "POST", body: body, headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctrl.signal })
-        .then(function (r) { if (!r.ok) throw new Error("busy"); return r.json(); })
-        .then(OSM.parseOverpass)
-        .catch(function () { return attempt(i + 1); })
-        .finally(function () { clearTimeout(timer); });
-    }
-    return attempt(0);
+    return new Promise(function (resolve) {
+      var next = 0, open = 0, done = false, timer = null;
+      function finish(v) { if (!done) { done = true; clearTimeout(timer); resolve(v); } }
+      function start() {
+        clearTimeout(timer);
+        if (done || next >= OSM.ENDPOINTS.length) return;
+        var url = OSM.ENDPOINTS[next++];
+        var ctrl = new AbortController();
+        var stop = setTimeout(function () { ctrl.abort(); }, 16000);
+        open++;
+        timer = setTimeout(start, 4000);
+        fetch(url, { method: "POST", body: body, headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctrl.signal })
+          .then(function (r) { if (!r.ok) throw new Error("busy"); return r.json(); })
+          .then(function (data) {
+            if (data.remark && !(data.elements || []).length) throw new Error("busy");
+            finish(OSM.parseOverpass(data));
+          })
+          .catch(function () {
+            open--;
+            if (next < OSM.ENDPOINTS.length) start();
+            else if (!open) finish(null);
+          })
+          .finally(function () { clearTimeout(stop); });
+      }
+      start();
+    });
   }
 
   function search(params) {
     if (state.busy) return;
     state.busy = true; state.results = null; state.msg = "Looking for golf courses…"; draw();
     var radius = state.radius;
-    Cloud.api("nearby-courses?" + new URLSearchParams(Object.assign({ radiusMiles: radius }, params)), { timeout: 45000 })
+    // First: the place, saved scorecards, and the map if it was looked up here lately. Then the map from the phone, then from the site.
+    var query = "nearby-courses?" + new URLSearchParams(Object.assign({ radiusMiles: radius }, params));
+    Cloud.api(query + "&map=saved", { timeout: 20000 })
       .then(function (r) {
         if (r.mapAvailable) return r;
         return mapFromPhone(r.place, radius).then(function (map) {
-          if (!map) return r;
+          if (!map) return Cloud.api(query, { timeout: 45000 }).catch(function () { return r; });
           return Object.assign({}, r, { mapAvailable: true, courses: OSM.merge(map, r.community, r.place.lat, r.place.lon, radius) });
         });
       })
